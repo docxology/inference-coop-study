@@ -1,0 +1,34 @@
+cff-version: 1.2.0
+message: "If you use this report or its data, please cite it using these metadata."
+title: "Inference Cooperative and OpenRouter: Price and Performance Analysis of the Same Open-Weight Models on Green, Enclave, and Marketplace Routes"
+version: "2026.12.14"
+date-released: "2026-12-14"
+authors:
+  - family-names: "Friedman"
+    given-names: "Daniel Ari"
+    orcid: "https://orcid.org/0000-0001-6232-9096"
+# The license of the report, its figures and its data; the code is under the MIT License (LICENSE).
+license: "CC-BY-4.0"
+type: dataset
+doi: "10.5281/zenodo.25219740"
+repository-code: "https://github.com/docxology/inference-coop-study"
+keywords:
+  - "LLM inference"
+  - "inference pricing"
+  - "open-weight models"
+  - "trusted execution environments"
+  - "renewable-powered hosting"
+  - "cooperatives"
+  - "OpenRouter"
+  - "benchmarking"
+preferred-citation:
+  type: report
+  title: "Inference Cooperative and OpenRouter: Price and Performance Analysis of the Same Open-Weight Models on Green, Enclave, and Marketplace Routes"
+  authors:
+    - family-names: "Friedman"
+      given-names: "Daniel Ari"
+      orcid: "https://orcid.org/0000-0001-6232-9096"
+  year: 2026
+  version: "2026.12.14"
+  doi: "10.5281/zenodo.25219740"
+  url: "https://doi.org/10.5281/zenodo.25219740"

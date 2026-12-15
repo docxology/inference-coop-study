@@ -1,0 +1,80 @@
+# Manuscript configuration for the Inference Cooperative study's report.
+#
+# The docxology/template renderer loads this file with yaml.safe_load for the
+# title page and the publication metadata, and rejects any manuscript token that
+# survives here, so every value is literal. paper.version and
+# publication.intended_version must equal VERSION; `bin/icoop manuscript --check`
+# enforces it. publication.doi is the report's DOI, set here and nowhere else: the
+# cover prints it and the public archive's CITATION.cff is written from it. The
+# repository fields name only the report's public archive, never this private
+# repository. Naming the archive here creates nothing; it is pushed there only on the
+# owner's word.
+
+paper:
+  title: "Inference Cooperative and OpenRouter"
+  subtitle: "Price and Performance Analysis of the Same Open-Weight Models on Green, Enclave, and Marketplace Routes"
+  version: "2026.12.14"
+  date: "December 14, 2026"  # the release date, VERSION's date; bin/icoop manuscript --check holds them equal
+  # The cover: every comparison in the study and its pilot, drawn by scripts/report/figures.py
+  # from the tracked aggregates. The renderer finds it under output/.
+  cover:
+    image: "figures/cover_results.png"
+    alt: "Cover scorecard of which service did better on each measure. A two-line headline counts the comparisons with OpenRouter in which OpenRouter was cheaper per call, cheaper in every round, and sooner to the first token, and those in which neither service led on model time or on mean score. Below it, four aligned columns: cheaper per call, faster model time, sooner first token and higher mean score. Atop each column a tally bar counts, among the comparisons of a co-op route with an OpenRouter route, how many the co-op led in blue, how many neither led in gray and how many OpenRouter led in orange. Each row below is a comparison of two routes for the same model, grouped by family. A bar runs from parity toward the route that did better: left for the co-op, right for OpenRouter, on logarithmic axes for cost and time and a linear axis for score, with the halves tinted blue and orange and labeled with the service names. A bar is blue or orange when that service's route led, meaning it was better overall and in every round and, on time, had an overall ratio beyond the shaded noise band, and gray when neither led. Whiskers span the range across rounds, cost bars carry how many times dearer, and a hollow bar rests on a single task; the tallies count that comparison too. The pilot rows show cost and first-token time in gray, since the pilot had no rounds, timed no model time and graded nothing. A last block compares the enclave route with the ordinary one inside each service, read as enclave to the left and ordinary to the right. A footer notes that energy, emissions and enclave attestation were not measured."
+
+rendering:
+  section_breaks: true
+  include_date: true
+  # Tall figures (the trade-off panels, the per-task heatmap) need most of a page to stay legible.
+  figure_height_fraction: 0.80
+  # The cover chart has a row per comparison; a larger share of the title page keeps its labels legible.
+  cover_height_fraction: 0.68
+
+authors:
+  - name: "Daniel Ari Friedman"
+    orcid: "0000-0001-6232-9096"
+    corresponding: true
+
+publication:
+  release_status: "unreleased"
+  intended_version: "2026.12.14"
+  doi: "10.5281/zenodo.25219740"
+  github_repository: "docxology/inference-coop-study"
+  repository_url: "https://github.com/docxology/inference-coop-study"
+  journal: ""
+  volume: ""
+  pages: ""
+  year: "2026"
+  transmission_bookends:
+    enabled: false
+
+keywords:
+  - "LLM inference"
+  - "inference pricing"
+  - "open-weight models"
+  - "trusted execution environments"
+  - "renewable-powered hosting"
+  - "cooperatives"
+  - "OpenRouter"
+  - "benchmarking"
+
+metadata:
+  license: "CC-BY-4.0"
+  language: "en"
+  tagged_pdf: true
+
+render:
+  formats:
+    pdf: true
+    html: false
+    slides: false
+    docx: false
+    epub: false
+
+llm:
+  reviews:
+    enabled: false
+  translations:
+    enabled: false
+
+steganography:
+  enabled: false

@@ -1,0 +1,2523 @@
+{
+  "baskets": [
+    {
+      "cost_usd": 0.013093,
+      "model": "inference-coop/greenpt/deepseek-v4.1-flash",
+      "model_s": 22.67454,
+      "per_spend": 1145.624726,
+      "route": "co-op green",
+      "score": 0.982905,
+      "set": "DeepSeek V4.1 Flash",
+      "side": "co-op",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.018573,
+      "model": "inference-coop/tinfoil/deepseek-v4-1-flash",
+      "model_s": 24.862869,
+      "per_spend": 807.603968,
+      "route": "co-op TEE",
+      "score": 0.967033,
+      "set": "DeepSeek V4.1 Flash",
+      "side": "co-op",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.004433,
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "model_s": 28.782505,
+      "per_spend": 3203.410956,
+      "route": "OpenRouter",
+      "score": 0.940781,
+      "set": "DeepSeek V4.1 Flash",
+      "side": "openrouter",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.001957,
+      "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+      "model_s": 28.778231,
+      "per_spend": 7256.760541,
+      "route": "OpenRouter",
+      "score": 0.944477,
+      "set": "DeepSeek V4.1 Flash",
+      "side": "openrouter",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.011408,
+      "model": "openrouter/deepseek/deepseek-v4.1-flash-1017:tee",
+      "model_s": 93.560181,
+      "per_spend": 1244.717838,
+      "route": "OpenRouter TEE",
+      "score": 0.967643,
+      "set": "DeepSeek V4.1 Flash",
+      "side": "openrouter",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.04018,
+      "model": "inference-coop/greenpt/glm-5.3",
+      "model_s": 51.740379,
+      "per_spend": 373.320415,
+      "route": "co-op green",
+      "score": 0.941041,
+      "set": "GLM 5.3",
+      "side": "co-op",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.052966,
+      "model": "inference-coop/tinfoil/glm-5.3",
+      "model_s": 38.293644,
+      "per_spend": 283.201346,
+      "route": "co-op TEE",
+      "score": 0.937727,
+      "set": "GLM 5.3",
+      "side": "co-op",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.019113,
+      "model": "openrouter/z-ai/glm-5.3",
+      "model_s": 42.169093,
+      "per_spend": 742.939135,
+      "route": "OpenRouter",
+      "score": 0.952031,
+      "set": "GLM 5.3",
+      "side": "openrouter",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.003751,
+      "model": "inference-coop/greenpt/glm-5.3-flash",
+      "model_s": 37.26875,
+      "per_spend": 3998.66865,
+      "route": "co-op green",
+      "score": 0.979851,
+      "set": "GLM 5.3 Flash",
+      "side": "co-op",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.003444,
+      "model": "openrouter/z-ai/glm-5.3-flash",
+      "model_s": 28.782238,
+      "per_spend": 4123.705353,
+      "route": "OpenRouter",
+      "score": 0.965807,
+      "set": "GLM 5.3 Flash",
+      "side": "openrouter",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.003349,
+      "model": "openrouter/z-ai/glm-5.3-flash:tee",
+      "model_s": 67.248363,
+      "per_spend": 4240.345152,
+      "route": "OpenRouter TEE",
+      "score": 0.987788,
+      "set": "GLM 5.3 Flash",
+      "side": "openrouter",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.011364,
+      "model": "inference-coop/regolo/gemma4-31b",
+      "model_s": 69.077374,
+      "per_spend": 1319.954323,
+      "route": "co-op green",
+      "score": 0.973137,
+      "set": "Gemma 4 31B",
+      "side": "co-op",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.004602,
+      "model": "openrouter/google/gemma-4-31b-it",
+      "model_s": 36.919155,
+      "per_spend": 3085.50097,
+      "route": "OpenRouter",
+      "score": 0.987179,
+      "set": "Gemma 4 31B",
+      "side": "openrouter",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.004018,
+      "model": "openrouter/google/gemma-4-31b-it:tee",
+      "model_s": 137.935215,
+      "per_spend": 3533.884638,
+      "route": "OpenRouter TEE",
+      "score": 0.976799,
+      "set": "Gemma 4 31B",
+      "side": "openrouter",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.030742,
+      "model": "inference-coop/regolo/qwen3.5-122b",
+      "model_s": 42.034719,
+      "per_spend": 487.935248,
+      "route": "co-op green",
+      "score": 0.885223,
+      "set": "Qwen3.5 122B",
+      "side": "co-op",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.019937,
+      "model": "openrouter/qwen/qwen3.5-122b-a10b",
+      "model_s": 45.326265,
+      "per_spend": 712.232136,
+      "route": "OpenRouter",
+      "score": 0.892549,
+      "set": "Qwen3.5 122B",
+      "side": "openrouter",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.134876,
+      "model": "inference-coop/greenpt/kimi-k3.1-pro",
+      "model_s": 61.106964,
+      "per_spend": 111.213391,
+      "route": "co-op green",
+      "score": 0.712715,
+      "set": "Kimi K3.1 Pro",
+      "side": "co-op",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.088096,
+      "model": "openrouter/moonshotai/kimi-k3.1-pro",
+      "model_s": 34.898837,
+      "per_spend": 161.188088,
+      "route": "OpenRouter",
+      "score": 0.998778,
+      "set": "Kimi K3.1 Pro",
+      "side": "openrouter",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.006058,
+      "model": "inference-coop/tinfoil/gpt-oss-120b",
+      "model_s": 40.346417,
+      "per_spend": 2476.105581,
+      "route": "co-op TEE",
+      "score": 0.900488,
+      "set": "gpt-oss-120b",
+      "side": "co-op",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.002546,
+      "model": "openrouter/openai/gpt-oss-120b",
+      "model_s": 31.347914,
+      "per_spend": 5578.274585,
+      "route": "OpenRouter",
+      "score": 0.904726,
+      "set": "gpt-oss-120b",
+      "side": "openrouter",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.016554,
+      "model": "inference-coop/tinfoil/inkling-2-small",
+      "model_s": 48.0691,
+      "per_spend": 906.110082,
+      "route": "co-op TEE",
+      "score": 0.976648,
+      "set": "Inkling 2 Small",
+      "side": "co-op",
+      "spend_usd": 15.0
+    },
+    {
+      "cost_usd": 0.009876,
+      "model": "openrouter/thinkingmachines/inkling-2-small",
+      "model_s": 32.975186,
+      "per_spend": 1437.785405,
+      "route": "OpenRouter",
+      "score": 0.972527,
+      "set": "Inkling 2 Small",
+      "side": "openrouter",
+      "spend_usd": 15.0
+    }
+  ],
+  "cached": [
+    {
+      "cached": 0,
+      "calls": 78,
+      "model": "inference-coop/greenpt/deepseek-v4.1-flash",
+      "route": "co-op green",
+      "set": "DeepSeek V4.1 Flash"
+    },
+    {
+      "cached": 0,
+      "calls": 78,
+      "model": "inference-coop/tinfoil/deepseek-v4-1-flash",
+      "route": "co-op TEE",
+      "set": "DeepSeek V4.1 Flash"
+    },
+    {
+      "cached": 0,
+      "calls": 78,
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "route": "OpenRouter",
+      "set": "DeepSeek V4.1 Flash"
+    },
+    {
+      "cached": 0,
+      "calls": 78,
+      "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+      "route": "OpenRouter",
+      "set": "DeepSeek V4.1 Flash"
+    },
+    {
+      "cached": 0,
+      "calls": 78,
+      "model": "openrouter/deepseek/deepseek-v4.1-flash-1017:tee",
+      "route": "OpenRouter TEE",
+      "set": "DeepSeek V4.1 Flash"
+    },
+    {
+      "cached": 0,
+      "calls": 78,
+      "model": "inference-coop/greenpt/glm-5.3",
+      "route": "co-op green",
+      "set": "GLM 5.3"
+    },
+    {
+      "cached": 0,
+      "calls": 78,
+      "model": "inference-coop/tinfoil/glm-5.3",
+      "route": "co-op TEE",
+      "set": "GLM 5.3"
+    },
+    {
+      "cached": 1,
+      "calls": 78,
+      "model": "openrouter/z-ai/glm-5.3",
+      "route": "OpenRouter",
+      "set": "GLM 5.3"
+    },
+    {
+      "cached": 0,
+      "calls": 78,
+      "model": "inference-coop/greenpt/glm-5.3-flash",
+      "route": "co-op green",
+      "set": "GLM 5.3 Flash"
+    },
+    {
+      "cached": 2,
+      "calls": 78,
+      "model": "openrouter/z-ai/glm-5.3-flash",
+      "route": "OpenRouter",
+      "set": "GLM 5.3 Flash"
+    },
+    {
+      "cached": 0,
+      "calls": 77,
+      "model": "openrouter/z-ai/glm-5.3-flash:tee",
+      "route": "OpenRouter TEE",
+      "set": "GLM 5.3 Flash"
+    },
+    {
+      "cached": 0,
+      "calls": 78,
+      "model": "inference-coop/regolo/gemma4-31b",
+      "route": "co-op green",
+      "set": "Gemma 4 31B"
+    },
+    {
+      "cached": 0,
+      "calls": 78,
+      "model": "openrouter/google/gemma-4-31b-it",
+      "route": "OpenRouter",
+      "set": "Gemma 4 31B"
+    },
+    {
+      "cached": 74,
+      "calls": 78,
+      "model": "openrouter/google/gemma-4-31b-it:tee",
+      "route": "OpenRouter TEE",
+      "set": "Gemma 4 31B"
+    },
+    {
+      "cached": 0,
+      "calls": 78,
+      "model": "inference-coop/regolo/qwen3.5-122b",
+      "route": "co-op green",
+      "set": "Qwen3.5 122B"
+    },
+    {
+      "cached": 0,
+      "calls": 78,
+      "model": "openrouter/qwen/qwen3.5-122b-a10b",
+      "route": "OpenRouter",
+      "set": "Qwen3.5 122B"
+    },
+    {
+      "cached": 16,
+      "calls": 78,
+      "model": "inference-coop/greenpt/kimi-k3.1-pro",
+      "route": "co-op green",
+      "set": "Kimi K3.1 Pro"
+    },
+    {
+      "cached": 14,
+      "calls": 78,
+      "model": "openrouter/moonshotai/kimi-k3.1-pro",
+      "route": "OpenRouter",
+      "set": "Kimi K3.1 Pro"
+    },
+    {
+      "cached": 62,
+      "calls": 78,
+      "model": "inference-coop/tinfoil/gpt-oss-120b",
+      "route": "co-op TEE",
+      "set": "gpt-oss-120b"
+    },
+    {
+      "cached": 72,
+      "calls": 78,
+      "model": "openrouter/openai/gpt-oss-120b",
+      "route": "OpenRouter",
+      "set": "gpt-oss-120b"
+    },
+    {
+      "cached": 3,
+      "calls": 77,
+      "model": "inference-coop/tinfoil/inkling-2-small",
+      "route": "co-op TEE",
+      "set": "Inkling 2 Small"
+    },
+    {
+      "cached": 5,
+      "calls": 78,
+      "model": "openrouter/thinkingmachines/inkling-2-small",
+      "route": "OpenRouter",
+      "set": "Inkling 2 Small"
+    }
+  ],
+  "comparisons": [
+    {
+      "a": "openrouter/deepseek/deepseek-v4.1-flash",
+      "b": "inference-coop/greenpt/deepseek-v4.1-flash",
+      "cost_per_out_ratio": 3.149305,
+      "cost_ratio": 3.021663,
+      "cost_rounds": {
+        "max": 6.099914,
+        "min": 1.950729,
+        "n": 13
+      },
+      "group": "Co-op green route vs OpenRouter",
+      "label": "DeepSeek V4.1 Flash",
+      "model_ratio": 0.847785,
+      "model_rounds": {
+        "max": 1.208189,
+        "min": 0.702746,
+        "n": 13
+      },
+      "n_min": 13,
+      "score_a": 0.940781,
+      "score_b": 0.982905,
+      "score_rounds": {
+        "max": 0.1508,
+        "min": -0.071429,
+        "n": 13
+      },
+      "tasks_total": 7,
+      "tasks_used": [
+        "chat",
+        "summary",
+        "extract",
+        "reason",
+        "code",
+        "agent",
+        "longform"
+      ],
+      "thin": false,
+      "tps_ratio": 1.442794,
+      "ttft_ratio": 1.27679,
+      "ttft_rounds": {
+        "max": 1.656186,
+        "min": 1.131918,
+        "n": 13
+      },
+      "wall_ratio": 0.899675
+    },
+    {
+      "a": "openrouter/z-ai/glm-5.3",
+      "b": "inference-coop/greenpt/glm-5.3",
+      "cost_per_out_ratio": 2.208862,
+      "cost_ratio": 2.188035,
+      "cost_rounds": {
+        "max": 3.607444,
+        "min": 1.201408,
+        "n": 13
+      },
+      "group": "Co-op green route vs OpenRouter",
+      "label": "GLM 5.3",
+      "model_ratio": 1.207941,
+      "model_rounds": {
+        "max": 2.084446,
+        "min": 0.888298,
+        "n": 13
+      },
+      "n_min": 13,
+      "score_a": 0.952031,
+      "score_b": 0.941041,
+      "score_rounds": {
+        "max": 0.230157,
+        "min": -0.1746,
+        "n": 13
+      },
+      "tasks_total": 7,
+      "tasks_used": [
+        "chat",
+        "summary",
+        "extract",
+        "code",
+        "agent",
+        "longform"
+      ],
+      "thin": false,
+      "tps_ratio": 0.882835,
+      "ttft_ratio": 1.356143,
+      "ttft_rounds": {
+        "max": 2.211956,
+        "min": 1.03196,
+        "n": 13
+      },
+      "wall_ratio": 1.229904
+    },
+    {
+      "a": "openrouter/z-ai/glm-5.3-flash",
+      "b": "inference-coop/greenpt/glm-5.3-flash",
+      "cost_per_out_ratio": 1.27693,
+      "cost_ratio": 1.063326,
+      "cost_rounds": {
+        "max": 1.482253,
+        "min": 0.824317,
+        "n": 13
+      },
+      "group": "Co-op green route vs OpenRouter",
+      "label": "GLM 5.3 Flash",
+      "model_ratio": 1.20855,
+      "model_rounds": {
+        "max": 1.775577,
+        "min": 0.858476,
+        "n": 13
+      },
+      "n_min": 13,
+      "score_a": 0.965807,
+      "score_b": 0.979851,
+      "score_rounds": {
+        "max": 0.309529,
+        "min": -0.126986,
+        "n": 13
+      },
+      "tasks_total": 7,
+      "tasks_used": [
+        "chat",
+        "summary",
+        "extract",
+        "reason",
+        "code",
+        "agent",
+        "longform"
+      ],
+      "thin": false,
+      "tps_ratio": 0.815736,
+      "ttft_ratio": 1.386179,
+      "ttft_rounds": {
+        "max": 1.491721,
+        "min": 1.185575,
+        "n": 13
+      },
+      "wall_ratio": 1.219586
+    },
+    {
+      "a": "openrouter/google/gemma-4-31b-it",
+      "b": "inference-coop/regolo/gemma4-31b",
+      "cost_per_out_ratio": 2.318965,
+      "cost_ratio": 2.407877,
+      "cost_rounds": {
+        "max": 2.912743,
+        "min": 2.24292,
+        "n": 13
+      },
+      "group": "Co-op green route vs OpenRouter",
+      "label": "Gemma 4 31B",
+      "model_ratio": 1.883726,
+      "model_rounds": {
+        "max": 3.135904,
+        "min": 1.232486,
+        "n": 13
+      },
+      "n_min": 12,
+      "score_a": 0.987179,
+      "score_b": 0.973137,
+      "score_rounds": {
+        "max": 0.071429,
+        "min": -0.0873,
+        "n": 13
+      },
+      "tasks_total": 7,
+      "tasks_used": [
+        "chat",
+        "summary",
+        "extract",
+        "code",
+        "agent",
+        "longform"
+      ],
+      "thin": false,
+      "tps_ratio": 0.422393,
+      "ttft_ratio": 1.27261,
+      "ttft_rounds": {
+        "max": 1.431421,
+        "min": 0.979306,
+        "n": 13
+      },
+      "wall_ratio": 1.862318
+    },
+    {
+      "a": "openrouter/qwen/qwen3.5-122b-a10b",
+      "b": "inference-coop/regolo/qwen3.5-122b",
+      "cost_per_out_ratio": 1.778092,
+      "cost_ratio": 1.748689,
+      "cost_rounds": {
+        "max": 2.153384,
+        "min": 1.47446,
+        "n": 13
+      },
+      "group": "Co-op green route vs OpenRouter",
+      "label": "Qwen3.5 122B",
+      "model_ratio": 0.971717,
+      "model_rounds": {
+        "max": 1.162483,
+        "min": 0.675956,
+        "n": 13
+      },
+      "n_min": 13,
+      "score_a": 0.892549,
+      "score_b": 0.885223,
+      "score_rounds": {
+        "max": 0.142857,
+        "min": -0.190471,
+        "n": 13
+      },
+      "tasks_total": 7,
+      "tasks_used": [
+        "chat",
+        "summary",
+        "extract",
+        "code",
+        "agent",
+        "longform"
+      ],
+      "thin": false,
+      "tps_ratio": 1.06557,
+      "ttft_ratio": 1.097965,
+      "ttft_rounds": {
+        "max": 1.301935,
+        "min": 0.761252,
+        "n": 13
+      },
+      "wall_ratio": 1.008161
+    },
+    {
+      "a": "openrouter/moonshotai/kimi-k3.1-pro",
+      "b": "inference-coop/greenpt/kimi-k3.1-pro",
+      "cost_per_out_ratio": 1.899241,
+      "cost_ratio": 2.007858,
+      "cost_rounds": {
+        "max": 5.003325,
+        "min": 1.074168,
+        "n": 13
+      },
+      "group": "Co-op green route vs OpenRouter",
+      "label": "Kimi K3.1 Pro",
+      "model_ratio": 2.851746,
+      "model_rounds": {
+        "max": 4.649809,
+        "min": 1.379971,
+        "n": 13
+      },
+      "n_min": 13,
+      "score_a": 0.998778,
+      "score_b": 0.712715,
+      "score_rounds": {
+        "max": -0.142857,
+        "min": -0.428571,
+        "n": 13
+      },
+      "tasks_total": 7,
+      "tasks_used": [
+        "reason"
+      ],
+      "thin": true,
+      "tps_ratio": 0.359276,
+      "ttft_ratio": 2.020625,
+      "ttft_rounds": {
+        "max": 2.309398,
+        "min": 1.116902,
+        "n": 13
+      },
+      "wall_ratio": 2.52229
+    },
+    {
+      "a": "openrouter/deepseek/deepseek-v4.1-flash",
+      "b": "inference-coop/tinfoil/deepseek-v4-1-flash",
+      "cost_per_out_ratio": 3.907395,
+      "cost_ratio": 3.806314,
+      "cost_rounds": {
+        "max": 5.747951,
+        "min": 2.410254,
+        "n": 13
+      },
+      "group": "Co-op TEE route vs OpenRouter",
+      "label": "DeepSeek V4.1 Flash",
+      "model_ratio": 0.90934,
+      "model_rounds": {
+        "max": 1.093512,
+        "min": 0.766096,
+        "n": 13
+      },
+      "n_min": 13,
+      "score_a": 0.940781,
+      "score_b": 0.967033,
+      "score_rounds": {
+        "max": 0.142857,
+        "min": -0.063486,
+        "n": 13
+      },
+      "tasks_total": 7,
+      "tasks_used": [
+        "chat",
+        "summary",
+        "extract",
+        "reason",
+        "code",
+        "agent",
+        "longform"
+      ],
+      "thin": false,
+      "tps_ratio": 1.372951,
+      "ttft_ratio": 1.394522,
+      "ttft_rounds": {
+        "max": 1.850292,
+        "min": 1.213763,
+        "n": 13
+      },
+      "wall_ratio": 0.960854
+    },
+    {
+      "a": "openrouter/z-ai/glm-5.3",
+      "b": "inference-coop/tinfoil/glm-5.3",
+      "cost_per_out_ratio": 3.070276,
+      "cost_ratio": 2.769631,
+      "cost_rounds": {
+        "max": 4.841859,
+        "min": 1.854549,
+        "n": 13
+      },
+      "group": "Co-op TEE route vs OpenRouter",
+      "label": "GLM 5.3",
+      "model_ratio": 0.954747,
+      "model_rounds": {
+        "max": 1.702038,
+        "min": 0.70528,
+        "n": 13
+      },
+      "n_min": 13,
+      "score_a": 0.952031,
+      "score_b": 0.937727,
+      "score_rounds": {
+        "max": 0.214286,
+        "min": -0.142857,
+        "n": 13
+      },
+      "tasks_total": 7,
+      "tasks_used": [
+        "summary",
+        "extract",
+        "code",
+        "agent",
+        "longform"
+      ],
+      "thin": false,
+      "tps_ratio": 1.259691,
+      "ttft_ratio": 1.273177,
+      "ttft_rounds": {
+        "max": 1.577084,
+        "min": 0.91018,
+        "n": 13
+      },
+      "wall_ratio": 0.984636
+    },
+    {
+      "a": "openrouter/openai/gpt-oss-120b",
+      "b": "inference-coop/tinfoil/gpt-oss-120b",
+      "cost_per_out_ratio": 2.141678,
+      "cost_ratio": 2.310947,
+      "cost_rounds": {
+        "max": 3.518531,
+        "min": 1.465599,
+        "n": 13
+      },
+      "group": "Co-op TEE route vs OpenRouter",
+      "label": "gpt-oss-120b",
+      "model_ratio": 1.348012,
+      "model_rounds": {
+        "max": 1.587949,
+        "min": 0.989335,
+        "n": 13
+      },
+      "n_min": 13,
+      "score_a": 0.904726,
+      "score_b": 0.900488,
+      "score_rounds": {
+        "max": 0.214286,
+        "min": -0.214286,
+        "n": 13
+      },
+      "tasks_total": 7,
+      "tasks_used": [
+        "chat",
+        "summary",
+        "extract",
+        "reason",
+        "code",
+        "agent",
+        "longform"
+      ],
+      "thin": false,
+      "tps_ratio": 0.857352,
+      "ttft_ratio": 1.569311,
+      "ttft_rounds": {
+        "max": 1.94096,
+        "min": 1.313914,
+        "n": 13
+      },
+      "wall_ratio": 1.330028
+    },
+    {
+      "a": "openrouter/thinkingmachines/inkling-2-small",
+      "b": "inference-coop/tinfoil/inkling-2-small",
+      "cost_per_out_ratio": 1.303344,
+      "cost_ratio": 1.590964,
+      "cost_rounds": {
+        "max": 2.501921,
+        "min": 1.281519,
+        "n": 13
+      },
+      "group": "Co-op TEE route vs OpenRouter",
+      "label": "Inkling 2 Small",
+      "model_ratio": 1.409495,
+      "model_rounds": {
+        "max": 2.272844,
+        "min": 0.876555,
+        "n": 13
+      },
+      "n_min": 12,
+      "score_a": 0.972527,
+      "score_b": 0.976648,
+      "score_rounds": {
+        "max": 0.142857,
+        "min": -0.071429,
+        "n": 13
+      },
+      "tasks_total": 7,
+      "tasks_used": [
+        "chat",
+        "summary",
+        "extract",
+        "reason",
+        "code",
+        "agent",
+        "longform"
+      ],
+      "thin": false,
+      "tps_ratio": 0.835271,
+      "ttft_ratio": 1.468048,
+      "ttft_rounds": {
+        "max": 1.737758,
+        "min": 1.07587,
+        "n": 13
+      },
+      "wall_ratio": 1.414773
+    },
+    {
+      "a": "openrouter/deepseek/deepseek-v4.1-flash-1017:tee",
+      "b": "inference-coop/tinfoil/deepseek-v4-1-flash",
+      "cost_per_out_ratio": 1.601894,
+      "cost_ratio": 1.532948,
+      "cost_rounds": {
+        "max": 1.642407,
+        "min": 1.381821,
+        "n": 13
+      },
+      "group": "Co-op TEE route vs OpenRouter TEE route",
+      "label": "DeepSeek V4.1 Flash",
+      "model_ratio": 0.285306,
+      "model_rounds": {
+        "max": 0.351541,
+        "min": 0.232973,
+        "n": 13
+      },
+      "n_min": 13,
+      "score_a": 0.967643,
+      "score_b": 0.967033,
+      "score_rounds": {
+        "max": 0.111114,
+        "min": -0.071429,
+        "n": 13
+      },
+      "tasks_total": 7,
+      "tasks_used": [
+        "chat",
+        "summary",
+        "extract",
+        "reason",
+        "code",
+        "agent",
+        "longform"
+      ],
+      "thin": false,
+      "tps_ratio": 4.900497,
+      "ttft_ratio": 0.480606,
+      "ttft_rounds": {
+        "max": 0.791532,
+        "min": 0.357461,
+        "n": 13
+      },
+      "wall_ratio": 0.33217
+    },
+    {
+      "a": "inference-coop/greenpt/deepseek-v4.1-flash",
+      "b": "inference-coop/tinfoil/deepseek-v4-1-flash",
+      "cost_per_out_ratio": 1.240717,
+      "cost_ratio": 1.259675,
+      "cost_rounds": {
+        "max": 1.601183,
+        "min": 0.9423,
+        "n": 13
+      },
+      "group": "Inside the co-op: TEE route vs green route (upstream differs too)",
+      "label": "DeepSeek V4.1 Flash",
+      "model_ratio": 1.072606,
+      "model_rounds": {
+        "max": 1.409113,
+        "min": 0.859859,
+        "n": 13
+      },
+      "n_min": 13,
+      "score_a": 0.982905,
+      "score_b": 0.967033,
+      "score_rounds": {
+        "max": 0.071429,
+        "min": -0.214286,
+        "n": 13
+      },
+      "tasks_total": 7,
+      "tasks_used": [
+        "chat",
+        "summary",
+        "extract",
+        "reason",
+        "code",
+        "agent",
+        "longform"
+      ],
+      "thin": false,
+      "tps_ratio": 0.951592,
+      "ttft_ratio": 1.092209,
+      "ttft_rounds": {
+        "max": 1.600165,
+        "min": 0.951747,
+        "n": 13
+      },
+      "wall_ratio": 1.068001
+    },
+    {
+      "a": "inference-coop/greenpt/glm-5.3",
+      "b": "inference-coop/tinfoil/glm-5.3",
+      "cost_per_out_ratio": 1.435238,
+      "cost_ratio": 1.298246,
+      "cost_rounds": {
+        "max": 1.589651,
+        "min": 1.10652,
+        "n": 13
+      },
+      "group": "Inside the co-op: TEE route vs green route (upstream differs too)",
+      "label": "GLM 5.3",
+      "model_ratio": 0.775203,
+      "model_rounds": {
+        "max": 1.272267,
+        "min": 0.468251,
+        "n": 13
+      },
+      "n_min": 13,
+      "score_a": 0.941041,
+      "score_b": 0.937727,
+      "score_rounds": {
+        "max": 0.142857,
+        "min": -0.206343,
+        "n": 13
+      },
+      "tasks_total": 7,
+      "tasks_used": [
+        "summary",
+        "extract",
+        "reason",
+        "code",
+        "agent",
+        "longform"
+      ],
+      "thin": false,
+      "tps_ratio": 1.45281,
+      "ttft_ratio": 0.934727,
+      "ttft_rounds": {
+        "max": 1.356193,
+        "min": 0.604335,
+        "n": 13
+      },
+      "wall_ratio": 0.799025
+    },
+    {
+      "a": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+      "b": "openrouter/deepseek/deepseek-v4.1-flash-1017:tee",
+      "cost_per_out_ratio": 6.855524,
+      "cost_ratio": 6.845925,
+      "cost_rounds": {
+        "max": 8.422102,
+        "min": 4.056533,
+        "n": 13
+      },
+      "group": "Inside OpenRouter: :tee route vs ordinary route (endpoint differs too)",
+      "label": "DeepSeek V4.1 Flash",
+      "model_ratio": 3.309116,
+      "model_rounds": {
+        "max": 4.166692,
+        "min": 2.50847,
+        "n": 13
+      },
+      "n_min": 13,
+      "score_a": 0.944477,
+      "score_b": 0.967643,
+      "score_rounds": {
+        "max": 0.142857,
+        "min": -0.111114,
+        "n": 13
+      },
+      "tasks_total": 7,
+      "tasks_used": [
+        "chat",
+        "summary",
+        "extract",
+        "reason",
+        "code",
+        "agent",
+        "longform"
+      ],
+      "thin": false,
+      "tps_ratio": 0.239709,
+      "ttft_ratio": 2.824971,
+      "ttft_rounds": {
+        "max": 3.501688,
+        "min": 2.013471,
+        "n": 13
+      },
+      "wall_ratio": 2.979999
+    },
+    {
+      "a": "openrouter/z-ai/glm-5.3-flash",
+      "b": "openrouter/z-ai/glm-5.3-flash:tee",
+      "cost_per_out_ratio": 1.169943,
+      "cost_ratio": 0.999367,
+      "cost_rounds": {
+        "max": 1.552147,
+        "min": 0.696696,
+        "n": 13
+      },
+      "group": "Inside OpenRouter: :tee route vs ordinary route (endpoint differs too)",
+      "label": "GLM 5.3 Flash",
+      "model_ratio": 2.290855,
+      "model_rounds": {
+        "max": 3.044913,
+        "min": 1.67309,
+        "n": 13
+      },
+      "n_min": 12,
+      "score_a": 0.965807,
+      "score_b": 0.987788,
+      "score_rounds": {
+        "max": 0.3016,
+        "min": -0.031743,
+        "n": 13
+      },
+      "tasks_total": 7,
+      "tasks_used": [
+        "chat",
+        "summary",
+        "extract",
+        "reason",
+        "agent",
+        "longform"
+      ],
+      "thin": false,
+      "tps_ratio": 0.347548,
+      "ttft_ratio": 1.991015,
+      "ttft_rounds": {
+        "max": 2.544999,
+        "min": 1.8205,
+        "n": 13
+      },
+      "wall_ratio": 2.162306
+    },
+    {
+      "a": "openrouter/google/gemma-4-31b-it",
+      "b": "openrouter/google/gemma-4-31b-it:tee",
+      "cost_per_out_ratio": 0.848827,
+      "cost_ratio": 0.866474,
+      "cost_rounds": {
+        "max": 0.989787,
+        "min": 0.796489,
+        "n": 13
+      },
+      "group": "Inside OpenRouter: :tee route vs ordinary route (endpoint differs too)",
+      "label": "Gemma 4 31B",
+      "model_ratio": 3.660126,
+      "model_rounds": {
+        "max": 6.798844,
+        "min": 2.242198,
+        "n": 13
+      },
+      "n_min": 12,
+      "score_a": 0.987179,
+      "score_b": 0.976799,
+      "score_rounds": {
+        "max": 0.071429,
+        "min": -0.079371,
+        "n": 13
+      },
+      "tasks_total": 7,
+      "tasks_used": [
+        "chat",
+        "summary",
+        "extract",
+        "reason",
+        "code",
+        "agent",
+        "longform"
+      ],
+      "thin": false,
+      "tps_ratio": 0.254035,
+      "ttft_ratio": 3.168742,
+      "ttft_rounds": {
+        "max": 5.372879,
+        "min": 2.05533,
+        "n": 13
+      },
+      "wall_ratio": 3.432772
+    }
+  ],
+  "design": {
+    "paid_tolerance": 0.01,
+    "reasoning_tokens_floor": 16,
+    "routes": [
+      {
+        "model": "inference-coop/greenpt/deepseek-v4.1-flash",
+        "route": "co-op green",
+        "set": "DeepSeek V4.1 Flash",
+        "side": "co-op"
+      },
+      {
+        "model": "inference-coop/tinfoil/deepseek-v4-1-flash",
+        "route": "co-op TEE",
+        "set": "DeepSeek V4.1 Flash",
+        "side": "co-op"
+      },
+      {
+        "model": "openrouter/deepseek/deepseek-v4.1-flash",
+        "route": "OpenRouter",
+        "set": "DeepSeek V4.1 Flash",
+        "side": "openrouter"
+      },
+      {
+        "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+        "route": "OpenRouter",
+        "set": "DeepSeek V4.1 Flash",
+        "side": "openrouter"
+      },
+      {
+        "model": "openrouter/deepseek/deepseek-v4.1-flash-1017:tee",
+        "route": "OpenRouter TEE",
+        "set": "DeepSeek V4.1 Flash",
+        "side": "openrouter"
+      },
+      {
+        "model": "inference-coop/greenpt/glm-5.3",
+        "route": "co-op green",
+        "set": "GLM 5.3",
+        "side": "co-op"
+      },
+      {
+        "model": "inference-coop/tinfoil/glm-5.3",
+        "route": "co-op TEE",
+        "set": "GLM 5.3",
+        "side": "co-op"
+      },
+      {
+        "model": "openrouter/z-ai/glm-5.3",
+        "route": "OpenRouter",
+        "set": "GLM 5.3",
+        "side": "openrouter"
+      },
+      {
+        "model": "inference-coop/greenpt/glm-5.3-flash",
+        "route": "co-op green",
+        "set": "GLM 5.3 Flash",
+        "side": "co-op"
+      },
+      {
+        "model": "openrouter/z-ai/glm-5.3-flash",
+        "route": "OpenRouter",
+        "set": "GLM 5.3 Flash",
+        "side": "openrouter"
+      },
+      {
+        "model": "openrouter/z-ai/glm-5.3-flash:tee",
+        "route": "OpenRouter TEE",
+        "set": "GLM 5.3 Flash",
+        "side": "openrouter"
+      },
+      {
+        "model": "inference-coop/regolo/gemma4-31b",
+        "route": "co-op green",
+        "set": "Gemma 4 31B",
+        "side": "co-op"
+      },
+      {
+        "model": "openrouter/google/gemma-4-31b-it",
+        "route": "OpenRouter",
+        "set": "Gemma 4 31B",
+        "side": "openrouter"
+      },
+      {
+        "model": "openrouter/google/gemma-4-31b-it:tee",
+        "route": "OpenRouter TEE",
+        "set": "Gemma 4 31B",
+        "side": "openrouter"
+      },
+      {
+        "model": "inference-coop/regolo/qwen3.5-122b",
+        "route": "co-op green",
+        "set": "Qwen3.5 122B",
+        "side": "co-op"
+      },
+      {
+        "model": "openrouter/qwen/qwen3.5-122b-a10b",
+        "route": "OpenRouter",
+        "set": "Qwen3.5 122B",
+        "side": "openrouter"
+      },
+      {
+        "model": "inference-coop/greenpt/kimi-k3.1-pro",
+        "route": "co-op green",
+        "set": "Kimi K3.1 Pro",
+        "side": "co-op"
+      },
+      {
+        "model": "openrouter/moonshotai/kimi-k3.1-pro",
+        "route": "OpenRouter",
+        "set": "Kimi K3.1 Pro",
+        "side": "openrouter"
+      },
+      {
+        "model": "inference-coop/tinfoil/gpt-oss-120b",
+        "route": "co-op TEE",
+        "set": "gpt-oss-120b",
+        "side": "co-op"
+      },
+      {
+        "model": "openrouter/openai/gpt-oss-120b",
+        "route": "OpenRouter",
+        "set": "gpt-oss-120b",
+        "side": "openrouter"
+      },
+      {
+        "model": "inference-coop/tinfoil/inkling-2-small",
+        "route": "co-op TEE",
+        "set": "Inkling 2 Small",
+        "side": "co-op"
+      },
+      {
+        "model": "openrouter/thinkingmachines/inkling-2-small",
+        "route": "OpenRouter",
+        "set": "Inkling 2 Small",
+        "side": "openrouter"
+      }
+    ],
+    "sets": [
+      "DeepSeek V4.1 Flash",
+      "GLM 5.3",
+      "GLM 5.3 Flash",
+      "Gemma 4 31B",
+      "Qwen3.5 122B",
+      "Kimi K3.1 Pro",
+      "gpt-oss-120b",
+      "Inkling 2 Small"
+    ],
+    "tasks": [
+      {
+        "grader": "1 if the reply has exactly 12 numbered sentences, else 0",
+        "id": "chat",
+        "kind": "a short chat reply, about 300 words",
+        "max_cost": 0.05,
+        "thinking": "off",
+        "title": "Short answer",
+        "tools": false
+      },
+      {
+        "grader": "F1 of the `CLASS:` lines against the public classes in the excerpt (the summary itself is not graded)",
+        "id": "summary",
+        "kind": "reading a long document (about 10K tokens) and summarizing it",
+        "max_cost": 0.12,
+        "thinking": "off",
+        "title": "Long-document summary",
+        "tools": false
+      },
+      {
+        "grader": "share of the 100 fields (20 orders × 5) that match exactly",
+        "id": "extract",
+        "kind": "turning messy notes into exact JSON",
+        "max_cost": 0.1,
+        "thinking": "off",
+        "title": "Structured extraction",
+        "tools": false
+      },
+      {
+        "grader": "share of the six integer answers that are right",
+        "id": "reason",
+        "kind": "multi-step arithmetic with reasoning on (low effort)",
+        "max_cost": 0.2,
+        "thinking": "low",
+        "title": "Word problems with reasoning",
+        "tools": false
+      },
+      {
+        "grader": "share of 18 fixed cases the function passes, run offline in a sandbox",
+        "id": "code",
+        "kind": "writing a small, tested Python function",
+        "max_cost": 0.1,
+        "thinking": "off",
+        "title": "Write a function",
+        "tools": false
+      },
+      {
+        "grader": "half for the right file, half for the right function",
+        "id": "agent",
+        "kind": "an agent using read, grep and glob over a code package",
+        "max_cost": 0.4,
+        "thinking": "off",
+        "title": "Read-only code exploration",
+        "tools": true
+      },
+      {
+        "grader": "half for exactly five `## ` sections, half for 900–1,600 words",
+        "id": "longform",
+        "kind": "writing about 1,200 words",
+        "max_cost": 0.15,
+        "thinking": "off",
+        "title": "Long-form writing",
+        "tools": false
+      }
+    ]
+  },
+  "generated": "Generated by `bin/icoop study-report` from the run's receipts; do not edit by hand.",
+  "groups": [
+    {
+      "cost_max": 3.021663,
+      "cost_min": 1.063326,
+      "cost_n": 5,
+      "group": "Co-op green route vs OpenRouter",
+      "labels": [
+        "DeepSeek V4.1 Flash",
+        "GLM 5.3",
+        "GLM 5.3 Flash",
+        "Gemma 4 31B",
+        "Qwen3.5 122B"
+      ],
+      "model_max": 1.883726,
+      "model_min": 0.847785,
+      "model_n": 5,
+      "score_diff": 0.0
+    },
+    {
+      "cost_max": 3.806314,
+      "cost_min": 1.590964,
+      "cost_n": 4,
+      "group": "Co-op TEE route vs OpenRouter",
+      "labels": [
+        "DeepSeek V4.1 Flash",
+        "GLM 5.3",
+        "gpt-oss-120b",
+        "Inkling 2 Small"
+      ],
+      "model_max": 1.409495,
+      "model_min": 0.90934,
+      "model_n": 4,
+      "score_diff": 0.0
+    },
+    {
+      "cost_max": 1.532948,
+      "cost_min": 1.532948,
+      "cost_n": 1,
+      "group": "Co-op TEE route vs OpenRouter TEE route",
+      "labels": [
+        "DeepSeek V4.1 Flash"
+      ],
+      "model_max": 0.285306,
+      "model_min": 0.285306,
+      "model_n": 1,
+      "score_diff": 0.0
+    },
+    {
+      "cost_max": 1.298246,
+      "cost_min": 1.259675,
+      "cost_n": 2,
+      "group": "Inside the co-op: TEE route vs green route (upstream differs too)",
+      "labels": [
+        "DeepSeek V4.1 Flash",
+        "GLM 5.3"
+      ],
+      "model_max": 1.072606,
+      "model_min": 0.775203,
+      "model_n": 2,
+      "score_diff": -0.01
+    },
+    {
+      "cost_max": 6.845925,
+      "cost_min": 0.866474,
+      "cost_n": 3,
+      "group": "Inside OpenRouter: :tee route vs ordinary route (endpoint differs too)",
+      "labels": [
+        "DeepSeek V4.1 Flash",
+        "GLM 5.3 Flash",
+        "Gemma 4 31B"
+      ],
+      "model_max": 3.660126,
+      "model_min": 2.290855,
+      "model_n": 3,
+      "score_diff": 0.01
+    }
+  ],
+  "noise_ratio": 1.2,
+  "paid_calls": {
+    "co-op": 725,
+    "openrouter": 783
+  },
+  "paid_held": 1,
+  "paid_vs_list": {
+    "inference-coop/greenpt/deepseek-v4.1-flash": {
+      "above": 0,
+      "below": 0,
+      "max": 1.0,
+      "median": 1.0,
+      "min": 1.0
+    },
+    "inference-coop/greenpt/glm-5.3": {
+      "above": 0,
+      "below": 0,
+      "max": 1.0,
+      "median": 1.0,
+      "min": 1.0
+    },
+    "inference-coop/greenpt/glm-5.3-flash": {
+      "above": 0,
+      "below": 0,
+      "max": 1.0,
+      "median": 1.0,
+      "min": 1.0
+    },
+    "inference-coop/greenpt/kimi-k3.1-pro": {
+      "above": 0,
+      "below": 0,
+      "max": 1.0,
+      "median": 1.0,
+      "min": 1.0
+    },
+    "inference-coop/regolo/gemma4-31b": {
+      "above": 0,
+      "below": 0,
+      "max": 1.0,
+      "median": 1.0,
+      "min": 1.0
+    },
+    "inference-coop/regolo/qwen3.5-122b": {
+      "above": 0,
+      "below": 0,
+      "max": 1.0,
+      "median": 1.0,
+      "min": 1.0
+    },
+    "inference-coop/tinfoil/deepseek-v4-1-flash": {
+      "above": 0,
+      "below": 0,
+      "max": 1.0,
+      "median": 1.0,
+      "min": 1.0
+    },
+    "inference-coop/tinfoil/glm-5.3": {
+      "above": 0,
+      "below": 0,
+      "max": 1.0,
+      "median": 1.0,
+      "min": 1.0
+    },
+    "inference-coop/tinfoil/gpt-oss-120b": {
+      "above": 0,
+      "below": 0,
+      "max": 1.0,
+      "median": 1.0,
+      "min": 1.0
+    },
+    "inference-coop/tinfoil/inkling-2-small": {
+      "above": 0,
+      "below": 0,
+      "max": 1.0,
+      "median": 1.0,
+      "min": 1.0
+    },
+    "openrouter/deepseek/deepseek-v4.1-flash": {
+      "above": 78,
+      "below": 0,
+      "max": 6.024096,
+      "median": 2.409639,
+      "min": 1.013127
+    },
+    "openrouter/deepseek/deepseek-v4.1-flash-1017": {
+      "above": 0,
+      "below": 78,
+      "max": 0.511367,
+      "median": 0.131563,
+      "min": 0.089624
+    },
+    "openrouter/deepseek/deepseek-v4.1-flash-1017:tee": {
+      "above": 0,
+      "below": 0,
+      "max": 1.0,
+      "median": 1.0,
+      "min": 1.0
+    },
+    "openrouter/google/gemma-4-31b-it": {
+      "above": 0,
+      "below": 78,
+      "max": 0.963582,
+      "median": 0.779119,
+      "min": 0.50963
+    },
+    "openrouter/google/gemma-4-31b-it:tee": {
+      "above": 0,
+      "below": 0,
+      "max": 1.0,
+      "median": 1.0,
+      "min": 1.0
+    },
+    "openrouter/moonshotai/kimi-k3.1-pro": {
+      "above": 45,
+      "below": 16,
+      "max": 5.70755,
+      "median": 1.282279,
+      "min": 0.715504
+    },
+    "openrouter/openai/gpt-oss-120b": {
+      "above": 4,
+      "below": 0,
+      "max": 1.666667,
+      "median": 1.666667,
+      "min": 1.0
+    },
+    "openrouter/qwen/qwen3.5-122b-a10b": {
+      "above": 0,
+      "below": 0,
+      "max": 1.0,
+      "median": 1.0,
+      "min": 1.0
+    },
+    "openrouter/thinkingmachines/inkling-2-small": {
+      "above": 0,
+      "below": 41,
+      "max": 1.0,
+      "median": 0.95,
+      "min": 0.5
+    },
+    "openrouter/z-ai/glm-5.3": {
+      "above": 71,
+      "below": 3,
+      "max": 7.861679,
+      "median": 1.976383,
+      "min": 0.943457
+    },
+    "openrouter/z-ai/glm-5.3-flash": {
+      "above": 61,
+      "below": 5,
+      "max": 3.096684,
+      "median": 1.495302,
+      "min": 0.371488
+    },
+    "openrouter/z-ai/glm-5.3-flash:tee": {
+      "above": 0,
+      "below": 0,
+      "max": 1.0,
+      "median": 1.0,
+      "min": 1.0
+    }
+  },
+  "prices": {
+    "free_variants": 11,
+    "openrouter_models": 466,
+    "openrouter_providers": 130,
+    "read": "2026-12-14",
+    "rows": [
+      {
+        "endpoints": null,
+        "in": 0.38952,
+        "median_in": null,
+        "median_out": null,
+        "model": "inference-coop/greenpt/deepseek-v4.1-flash",
+        "out": 1.5689,
+        "quantizations": null,
+        "route": "co-op green",
+        "set": "DeepSeek V4.1 Flash",
+        "side": "co-op"
+      },
+      {
+        "endpoints": null,
+        "in": 0.65,
+        "median_in": null,
+        "median_out": null,
+        "model": "inference-coop/tinfoil/deepseek-v4-1-flash",
+        "out": 1.45,
+        "quantizations": null,
+        "route": "co-op TEE",
+        "set": "DeepSeek V4.1 Flash",
+        "side": "co-op"
+      },
+      {
+        "endpoints": 36,
+        "in": 0.049800000000000004,
+        "median_in": 0.21084999999999998,
+        "median_out": 0.858,
+        "model": "openrouter/deepseek/deepseek-v4.1-flash",
+        "out": 0.19920000000000002,
+        "quantizations": [
+          "fp4",
+          "fp8",
+          "mxfp4",
+          "unknown"
+        ],
+        "route": "OpenRouter",
+        "set": "DeepSeek V4.1 Flash",
+        "side": "openrouter"
+      },
+      {
+        "endpoints": 63,
+        "in": 0.3,
+        "median_in": 0.15,
+        "median_out": 0.7,
+        "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+        "out": 1.2,
+        "quantizations": [
+          "fp4",
+          "fp8",
+          "mxfp4",
+          "unknown"
+        ],
+        "route": "OpenRouter",
+        "set": "DeepSeek V4.1 Flash",
+        "side": "openrouter"
+      },
+      {
+        "endpoints": 1,
+        "in": 0.3,
+        "median_in": 0.3,
+        "median_out": 1.2,
+        "model": "openrouter/deepseek/deepseek-v4.1-flash-1017:tee",
+        "out": 1.2,
+        "quantizations": [
+          "unknown"
+        ],
+        "route": "OpenRouter TEE",
+        "set": "DeepSeek V4.1 Flash",
+        "side": "openrouter"
+      },
+      {
+        "endpoints": null,
+        "in": 1.1902,
+        "median_in": null,
+        "median_out": null,
+        "model": "inference-coop/greenpt/glm-5.3",
+        "out": 4.7608,
+        "quantizations": null,
+        "route": "co-op green",
+        "set": "GLM 5.3",
+        "side": "co-op"
+      },
+      {
+        "endpoints": null,
+        "in": 1.8,
+        "median_in": null,
+        "median_out": null,
+        "model": "inference-coop/tinfoil/glm-5.3",
+        "out": 5.75,
+        "quantizations": null,
+        "route": "co-op TEE",
+        "set": "GLM 5.3",
+        "side": "co-op"
+      },
+      {
+        "endpoints": 51,
+        "in": 0.0697,
+        "median_in": 1.0,
+        "median_out": 3.5,
+        "model": "openrouter/z-ai/glm-5.3",
+        "out": 1.4,
+        "quantizations": [
+          "fp4",
+          "fp8",
+          "nvfp4",
+          "unknown"
+        ],
+        "route": "OpenRouter",
+        "set": "GLM 5.3",
+        "side": "openrouter"
+      },
+      {
+        "endpoints": null,
+        "in": 0.11902,
+        "median_in": null,
+        "median_out": null,
+        "model": "inference-coop/greenpt/glm-5.3-flash",
+        "out": 0.47608,
+        "quantizations": null,
+        "route": "co-op green",
+        "set": "GLM 5.3 Flash",
+        "side": "co-op"
+      },
+      {
+        "endpoints": 46,
+        "in": 0.074,
+        "median_in": 0.13,
+        "median_out": 0.5,
+        "model": "openrouter/z-ai/glm-5.3-flash",
+        "out": 0.24,
+        "quantizations": [
+          "fp4",
+          "fp8",
+          "nvfp4",
+          "unknown"
+        ],
+        "route": "OpenRouter",
+        "set": "GLM 5.3 Flash",
+        "side": "openrouter"
+      },
+      {
+        "endpoints": 1,
+        "in": 0.08,
+        "median_in": 0.08,
+        "median_out": 0.5,
+        "model": "openrouter/z-ai/glm-5.3-flash:tee",
+        "out": 0.5,
+        "quantizations": [
+          "fp8"
+        ],
+        "route": "OpenRouter TEE",
+        "set": "GLM 5.3 Flash",
+        "side": "openrouter"
+      },
+      {
+        "endpoints": null,
+        "in": 0.4328,
+        "median_in": null,
+        "median_out": null,
+        "model": "inference-coop/regolo/gemma4-31b",
+        "out": 0.6492,
+        "quantizations": null,
+        "route": "co-op green",
+        "set": "Gemma 4 31B",
+        "side": "co-op"
+      },
+      {
+        "endpoints": 21,
+        "in": 0.19999999999999998,
+        "median_in": 0.14,
+        "median_out": 0.33999999999999997,
+        "model": "openrouter/google/gemma-4-31b-it",
+        "out": 0.39999999999999997,
+        "quantizations": [
+          "bf16",
+          "fp4",
+          "fp8",
+          "nvfp4",
+          "unknown"
+        ],
+        "route": "OpenRouter",
+        "set": "Gemma 4 31B",
+        "side": "openrouter"
+      },
+      {
+        "endpoints": 1,
+        "in": 0.096,
+        "median_in": 0.096,
+        "median_out": 0.296,
+        "model": "openrouter/google/gemma-4-31b-it:tee",
+        "out": 0.296,
+        "quantizations": [
+          "fp4"
+        ],
+        "route": "OpenRouter TEE",
+        "set": "Gemma 4 31B",
+        "side": "openrouter"
+      },
+      {
+        "endpoints": null,
+        "in": 0.6492,
+        "median_in": null,
+        "median_out": null,
+        "model": "inference-coop/regolo/qwen3.5-122b",
+        "out": 3.6788,
+        "quantizations": null,
+        "route": "co-op green",
+        "set": "Qwen3.5 122B",
+        "side": "co-op"
+      },
+      {
+        "endpoints": 1,
+        "in": 0.26,
+        "median_in": 0.26,
+        "median_out": 2.08,
+        "model": "openrouter/qwen/qwen3.5-122b-a10b",
+        "out": 2.08,
+        "quantizations": [
+          "unknown"
+        ],
+        "route": "OpenRouter",
+        "set": "Qwen3.5 122B",
+        "side": "openrouter"
+      },
+      {
+        "endpoints": null,
+        "in": 3.5706,
+        "median_in": null,
+        "median_out": null,
+        "model": "inference-coop/greenpt/kimi-k3.1-pro",
+        "out": 17.853,
+        "quantizations": null,
+        "route": "co-op green",
+        "set": "Kimi K3.1 Pro",
+        "side": "co-op"
+      },
+      {
+        "endpoints": 40,
+        "in": 0.22999999999999998,
+        "median_in": 2.0,
+        "median_out": 10.0,
+        "model": "openrouter/moonshotai/kimi-k3.1-pro",
+        "out": 8.1,
+        "quantizations": [
+          "bf16",
+          "fp4",
+          "fp8",
+          "mxfp4",
+          "unknown"
+        ],
+        "route": "OpenRouter",
+        "set": "Kimi K3.1 Pro",
+        "side": "openrouter"
+      },
+      {
+        "endpoints": null,
+        "in": 0.15,
+        "median_in": null,
+        "median_out": null,
+        "model": "inference-coop/tinfoil/gpt-oss-120b",
+        "out": 0.6,
+        "quantizations": null,
+        "route": "co-op TEE",
+        "set": "gpt-oss-120b",
+        "side": "co-op"
+      },
+      {
+        "endpoints": 20,
+        "in": 0.09,
+        "median_in": 0.1025,
+        "median_out": 0.55,
+        "model": "openrouter/openai/gpt-oss-120b",
+        "out": 0.36,
+        "quantizations": [
+          "bf16",
+          "fp16",
+          "fp4",
+          "fp8",
+          "unknown"
+        ],
+        "route": "OpenRouter",
+        "set": "gpt-oss-120b",
+        "side": "openrouter"
+      },
+      {
+        "endpoints": null,
+        "in": 0.3,
+        "median_in": null,
+        "median_out": null,
+        "model": "inference-coop/tinfoil/inkling-2-small",
+        "out": 1.0,
+        "quantizations": null,
+        "route": "co-op TEE",
+        "set": "Inkling 2 Small",
+        "side": "co-op"
+      },
+      {
+        "endpoints": 11,
+        "in": 0.3,
+        "median_in": 0.3,
+        "median_out": 1.0,
+        "model": "openrouter/thinkingmachines/inkling-2-small",
+        "out": 1.0,
+        "quantizations": [
+          "fp4",
+          "nvfp4",
+          "unknown"
+        ],
+        "route": "OpenRouter",
+        "set": "Inkling 2 Small",
+        "side": "openrouter"
+      }
+    ],
+    "tee_variants": 13
+  },
+  "reasoned": [
+    {
+      "model": "inference-coop/greenpt/deepseek-v4.1-flash",
+      "off": 78,
+      "off_reasoned": 0,
+      "on": 13,
+      "on_reasoned": 13,
+      "route": "co-op green",
+      "set": "DeepSeek V4.1 Flash",
+      "side": "co-op"
+    },
+    {
+      "model": "inference-coop/tinfoil/deepseek-v4-1-flash",
+      "off": 78,
+      "off_reasoned": 0,
+      "on": 13,
+      "on_reasoned": 13,
+      "route": "co-op TEE",
+      "set": "DeepSeek V4.1 Flash",
+      "side": "co-op"
+    },
+    {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash",
+      "off": 78,
+      "off_reasoned": 0,
+      "on": 13,
+      "on_reasoned": 13,
+      "route": "OpenRouter",
+      "set": "DeepSeek V4.1 Flash",
+      "side": "openrouter"
+    },
+    {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash-1017",
+      "off": 78,
+      "off_reasoned": 0,
+      "on": 13,
+      "on_reasoned": 13,
+      "route": "OpenRouter",
+      "set": "DeepSeek V4.1 Flash",
+      "side": "openrouter"
+    },
+    {
+      "model": "openrouter/deepseek/deepseek-v4.1-flash-1017:tee",
+      "off": 78,
+      "off_reasoned": 0,
+      "on": 13,
+      "on_reasoned": 13,
+      "route": "OpenRouter TEE",
+      "set": "DeepSeek V4.1 Flash",
+      "side": "openrouter"
+    },
+    {
+      "model": "inference-coop/greenpt/glm-5.3",
+      "off": 78,
+      "off_reasoned": 48,
+      "on": 13,
+      "on_reasoned": 6,
+      "route": "co-op green",
+      "set": "GLM 5.3",
+      "side": "co-op"
+    },
+    {
+      "model": "inference-coop/tinfoil/glm-5.3",
+      "off": 78,
+      "off_reasoned": 47,
+      "on": 13,
+      "on_reasoned": 4,
+      "route": "co-op TEE",
+      "set": "GLM 5.3",
+      "side": "co-op"
+    },
+    {
+      "model": "openrouter/z-ai/glm-5.3",
+      "off": 78,
+      "off_reasoned": 52,
+      "on": 13,
+      "on_reasoned": 7,
+      "route": "OpenRouter",
+      "set": "GLM 5.3",
+      "side": "openrouter"
+    },
+    {
+      "model": "inference-coop/greenpt/glm-5.3-flash",
+      "off": 78,
+      "off_reasoned": 49,
+      "on": 13,
+      "on_reasoned": 13,
+      "route": "co-op green",
+      "set": "GLM 5.3 Flash",
+      "side": "co-op"
+    },
+    {
+      "model": "openrouter/z-ai/glm-5.3-flash",
+      "off": 78,
+      "off_reasoned": 58,
+      "on": 13,
+      "on_reasoned": 12,
+      "route": "OpenRouter",
+      "set": "GLM 5.3 Flash",
+      "side": "openrouter"
+    },
+    {
+      "model": "openrouter/z-ai/glm-5.3-flash:tee",
+      "off": 77,
+      "off_reasoned": 34,
+      "on": 13,
+      "on_reasoned": 8,
+      "route": "OpenRouter TEE",
+      "set": "GLM 5.3 Flash",
+      "side": "openrouter"
+    },
+    {
+      "model": "inference-coop/regolo/gemma4-31b",
+      "off": 78,
+      "off_reasoned": 0,
+      "on": 13,
+      "on_reasoned": 0,
+      "route": "co-op green",
+      "set": "Gemma 4 31B",
+      "side": "co-op"
+    },
+    {
+      "model": "openrouter/google/gemma-4-31b-it",
+      "off": 77,
+      "off_reasoned": 0,
+      "on": 13,
+      "on_reasoned": 13,
+      "route": "OpenRouter",
+      "set": "Gemma 4 31B",
+      "side": "openrouter"
+    },
+    {
+      "model": "openrouter/google/gemma-4-31b-it:tee",
+      "off": 78,
+      "off_reasoned": 0,
+      "on": 13,
+      "on_reasoned": 13,
+      "route": "OpenRouter TEE",
+      "set": "Gemma 4 31B",
+      "side": "openrouter"
+    },
+    {
+      "model": "inference-coop/regolo/qwen3.5-122b",
+      "off": 78,
+      "off_reasoned": 0,
+      "on": 13,
+      "on_reasoned": 0,
+      "route": "co-op green",
+      "set": "Qwen3.5 122B",
+      "side": "co-op"
+    },
+    {
+      "model": "openrouter/qwen/qwen3.5-122b-a10b",
+      "off": 78,
+      "off_reasoned": 0,
+      "on": 13,
+      "on_reasoned": 13,
+      "route": "OpenRouter",
+      "set": "Qwen3.5 122B",
+      "side": "openrouter"
+    },
+    {
+      "model": "inference-coop/greenpt/kimi-k3.1-pro",
+      "off": 78,
+      "off_reasoned": 1,
+      "on": 13,
+      "on_reasoned": 13,
+      "route": "co-op green",
+      "set": "Kimi K3.1 Pro",
+      "side": "co-op"
+    },
+    {
+      "model": "openrouter/moonshotai/kimi-k3.1-pro",
+      "off": 78,
+      "off_reasoned": 78,
+      "on": 13,
+      "on_reasoned": 13,
+      "route": "OpenRouter",
+      "set": "Kimi K3.1 Pro",
+      "side": "openrouter"
+    },
+    {
+      "model": "inference-coop/tinfoil/gpt-oss-120b",
+      "off": 78,
+      "off_reasoned": 78,
+      "on": 13,
+      "on_reasoned": 13,
+      "route": "co-op TEE",
+      "set": "gpt-oss-120b",
+      "side": "co-op"
+    },
+    {
+      "model": "openrouter/openai/gpt-oss-120b",
+      "off": 78,
+      "off_reasoned": 78,
+      "on": 13,
+      "on_reasoned": 13,
+      "route": "OpenRouter",
+      "set": "gpt-oss-120b",
+      "side": "openrouter"
+    },
+    {
+      "model": "inference-coop/tinfoil/inkling-2-small",
+      "off": 77,
+      "off_reasoned": 77,
+      "on": 13,
+      "on_reasoned": 13,
+      "route": "co-op TEE",
+      "set": "Inkling 2 Small",
+      "side": "co-op"
+    },
+    {
+      "model": "openrouter/thinkingmachines/inkling-2-small",
+      "off": 78,
+      "off_reasoned": 78,
+      "on": 13,
+      "on_reasoned": 13,
+      "route": "OpenRouter",
+      "set": "Inkling 2 Small",
+      "side": "openrouter"
+    }
+  ],
+  "run": {
+    "calls": 2002,
+    "caps": {
+      "arm_usd": 3.0,
+      "coop_usd": 14.0,
+      "max_hours": 2.0,
+      "openrouter_usd": 10.0
+    },
+    "cell_max": 13,
+    "cell_min": 12,
+    "failures": [
+      {
+        "error": "deadline exceeded",
+        "route": "OpenRouter",
+        "set": "Gemma 4 31B",
+        "side": "openrouter",
+        "task": "agent"
+      },
+      {
+        "error": "upstream idle timeout",
+        "route": "OpenRouter TEE",
+        "set": "GLM 5.3 Flash",
+        "side": "openrouter",
+        "task": "longform"
+      },
+      {
+        "error": "deadline exceeded",
+        "route": "co-op TEE",
+        "set": "Inkling 2 Small",
+        "side": "co-op",
+        "task": "longform"
+      }
+    ],
+    "meter_between": 0.024713,
+    "meter_segments": [
+      {
+        "meter": 0.453761,
+        "recorded": 0.452974
+      },
+      {
+        "meter": 3.082658,
+        "recorded": 3.100413
+      },
+      {
+        "meter": 1.474978,
+        "recorded": 1.461937
+      }
+    ],
+    "meter_span": 5.036109,
+    "ok": 1999,
+    "omp": "omp/19.6.0",
+    "overhead_s": {
+      "co-op": {
+        "median": 0.631884,
+        "n": 768
+      },
+      "openrouter": {
+        "median": 0.44109,
+        "n": 929
+      }
+    },
+    "python": "3.14.10",
+    "recorded_usd": {
+      "co-op": 5.015324,
+      "openrouter": 2.36066
+    },
+    "rounds": 13,
+    "seed": 20261214,
+    "segments": [
+      {
+        "finished": "2026-12-14T02:58:15+00:00",
+        "started": "2026-12-14T02:35:35+00:00"
+      },
+      {
+        "finished": "2026-12-14T06:02:35+00:00",
+        "started": "2026-12-14T02:58:38+00:00"
+      },
+      {
+        "finished": "2026-12-14T09:29:55+00:00",
+        "started": "2026-12-14T08:00:42+00:00"
+      }
+    ],
+    "skipped": 0,
+    "summary_excerpt_chars": 39986
+  },
+  "sourced": {
+    "coop_allowance_usd": 15.0,
+    "openrouter_card_fee": 0.055,
+    "openrouter_card_fee_min_usd": 0.8
+  },
+  "windows": [
+    {
+      "calls": 154,
+      "comparisons": [
+        {
+          "cost_ratio": 6.099914,
+          "group": "Co-op green route vs OpenRouter",
+          "label": "DeepSeek V4.1 Flash",
+          "model_ratio": 1.208189
+        },
+        {
+          "cost_ratio": 2.172876,
+          "group": "Co-op green route vs OpenRouter",
+          "label": "GLM 5.3",
+          "model_ratio": 1.232895
+        },
+        {
+          "cost_ratio": 1.26151,
+          "group": "Co-op green route vs OpenRouter",
+          "label": "GLM 5.3 Flash",
+          "model_ratio": 1.887413
+        },
+        {
+          "cost_ratio": 2.912743,
+          "group": "Co-op green route vs OpenRouter",
+          "label": "Gemma 4 31B",
+          "model_ratio": 3.135904
+        },
+        {
+          "cost_ratio": 2.150721,
+          "group": "Co-op green route vs OpenRouter",
+          "label": "Qwen3.5 122B",
+          "model_ratio": 1.127992
+        },
+        {
+          "cost_ratio": 1.901129,
+          "group": "Co-op green route vs OpenRouter",
+          "label": "Kimi K3.1 Pro",
+          "model_ratio": 4.430362
+        },
+        {
+          "cost_ratio": 5.747951,
+          "group": "Co-op TEE route vs OpenRouter",
+          "label": "DeepSeek V4.1 Flash",
+          "model_ratio": 1.038872
+        },
+        {
+          "cost_ratio": 2.121761,
+          "group": "Co-op TEE route vs OpenRouter",
+          "label": "GLM 5.3",
+          "model_ratio": 1.063132
+        },
+        {
+          "cost_ratio": 2.322408,
+          "group": "Co-op TEE route vs OpenRouter",
+          "label": "gpt-oss-120b",
+          "model_ratio": 1.306305
+        },
+        {
+          "cost_ratio": 2.193636,
+          "group": "Co-op TEE route vs OpenRouter",
+          "label": "Inkling 2 Small",
+          "model_ratio": 1.881467
+        },
+        {
+          "cost_ratio": 1.616864,
+          "group": "Co-op TEE route vs OpenRouter TEE route",
+          "label": "DeepSeek V4.1 Flash",
+          "model_ratio": 0.263888
+        },
+        {
+          "cost_ratio": 0.9423,
+          "group": "Inside the co-op: TEE route vs green route (upstream differs too)",
+          "label": "DeepSeek V4.1 Flash",
+          "model_ratio": 0.859859
+        },
+        {
+          "cost_ratio": 1.508733,
+          "group": "Inside the co-op: TEE route vs green route (upstream differs too)",
+          "label": "GLM 5.3",
+          "model_ratio": 0.944123
+        },
+        {
+          "cost_ratio": 7.254108,
+          "group": "Inside OpenRouter: :tee route vs ordinary route (endpoint differs too)",
+          "label": "DeepSeek V4.1 Flash",
+          "model_ratio": 3.789885
+        },
+        {
+          "cost_ratio": 0.918312,
+          "group": "Inside OpenRouter: :tee route vs ordinary route (endpoint differs too)",
+          "label": "GLM 5.3 Flash",
+          "model_ratio": 2.504311
+        },
+        {
+          "cost_ratio": 0.977022,
+          "group": "Inside OpenRouter: :tee route vs ordinary route (endpoint differs too)",
+          "label": "Gemma 4 31B",
+          "model_ratio": 6.798844
+        }
+      ],
+      "window": "2026-12-14 02:35 UTC"
+    },
+    {
+      "calls": 1232,
+      "comparisons": [
+        {
+          "cost_ratio": 2.770884,
+          "group": "Co-op green route vs OpenRouter",
+          "label": "DeepSeek V4.1 Flash",
+          "model_ratio": 0.835204
+        },
+        {
+          "cost_ratio": 1.878741,
+          "group": "Co-op green route vs OpenRouter",
+          "label": "GLM 5.3",
+          "model_ratio": 1.17272
+        },
+        {
+          "cost_ratio": 1.15346,
+          "group": "Co-op green route vs OpenRouter",
+          "label": "GLM 5.3 Flash",
+          "model_ratio": 1.243847
+        },
+        {
+          "cost_ratio": 2.425248,
+          "group": "Co-op green route vs OpenRouter",
+          "label": "Gemma 4 31B",
+          "model_ratio": 1.724758
+        },
+        {
+          "cost_ratio": 1.739982,
+          "group": "Co-op green route vs OpenRouter",
+          "label": "Qwen3.5 122B",
+          "model_ratio": 0.920239
+        },
+        {
+          "cost_ratio": 2.101088,
+          "group": "Co-op green route vs OpenRouter",
+          "label": "Kimi K3.1 Pro",
+          "model_ratio": 2.34655
+        },
+        {
+          "cost_ratio": 3.501993,
+          "group": "Co-op TEE route vs OpenRouter",
+          "label": "DeepSeek V4.1 Flash",
+          "model_ratio": 0.904091
+        },
+        {
+          "cost_ratio": 2.458623,
+          "group": "Co-op TEE route vs OpenRouter",
+          "label": "GLM 5.3",
+          "model_ratio": 1.014321
+        },
+        {
+          "cost_ratio": 2.150908,
+          "group": "Co-op TEE route vs OpenRouter",
+          "label": "gpt-oss-120b",
+          "model_ratio": 1.401177
+        },
+        {
+          "cost_ratio": 1.579825,
+          "group": "Co-op TEE route vs OpenRouter",
+          "label": "Inkling 2 Small",
+          "model_ratio": 1.403814
+        },
+        {
+          "cost_ratio": 1.587493,
+          "group": "Co-op TEE route vs OpenRouter TEE route",
+          "label": "DeepSeek V4.1 Flash",
+          "model_ratio": 0.288477
+        },
+        {
+          "cost_ratio": 1.263854,
+          "group": "Inside the co-op: TEE route vs green route (upstream differs too)",
+          "label": "DeepSeek V4.1 Flash",
+          "model_ratio": 1.08248
+        },
+        {
+          "cost_ratio": 1.342946,
+          "group": "Inside the co-op: TEE route vs green route (upstream differs too)",
+          "label": "GLM 5.3",
+          "model_ratio": 0.819594
+        },
+        {
+          "cost_ratio": 6.136304,
+          "group": "Inside OpenRouter: :tee route vs ordinary route (endpoint differs too)",
+          "label": "DeepSeek V4.1 Flash",
+          "model_ratio": 3.095167
+        },
+        {
+          "cost_ratio": 1.094773,
+          "group": "Inside OpenRouter: :tee route vs ordinary route (endpoint differs too)",
+          "label": "GLM 5.3 Flash",
+          "model_ratio": 2.50783
+        },
+        {
+          "cost_ratio": 0.880669,
+          "group": "Inside OpenRouter: :tee route vs ordinary route (endpoint differs too)",
+          "label": "Gemma 4 31B",
+          "model_ratio": 3.900096
+        }
+      ],
+      "window": "2026-12-14 02:58 UTC"
+    },
+    {
+      "calls": 616,
+      "comparisons": [
+        {
+          "cost_ratio": 3.011066,
+          "group": "Co-op green route vs OpenRouter",
+          "label": "DeepSeek V4.1 Flash",
+          "model_ratio": 0.886171
+        },
+        {
+          "cost_ratio": 2.322109,
+          "group": "Co-op green route vs OpenRouter",
+          "label": "GLM 5.3",
+          "model_ratio": 1.368734
+        },
+        {
+          "cost_ratio": 1.123754,
+          "group": "Co-op green route vs OpenRouter",
+          "label": "GLM 5.3 Flash",
+          "model_ratio": 1.386106
+        },
+        {
+          "cost_ratio": 2.466736,
+          "group": "Co-op green route vs OpenRouter",
+          "label": "Gemma 4 31B",
+          "model_ratio": 2.156692
+        },
+        {
+          "cost_ratio": 1.819418,
+          "group": "Co-op green route vs OpenRouter",
+          "label": "Qwen3.5 122B",
+          "model_ratio": 1.01284
+        },
+        {
+          "cost_ratio": 2.416309,
+          "group": "Co-op green route vs OpenRouter",
+          "label": "Kimi K3.1 Pro",
+          "model_ratio": 3.205116
+        },
+        {
+          "cost_ratio": 3.626988,
+          "group": "Co-op TEE route vs OpenRouter",
+          "label": "DeepSeek V4.1 Flash",
+          "model_ratio": 0.883727
+        },
+        {
+          "cost_ratio": 3.100342,
+          "group": "Co-op TEE route vs OpenRouter",
+          "label": "GLM 5.3",
+          "model_ratio": 0.841133
+        },
+        {
+          "cost_ratio": 2.307554,
+          "group": "Co-op TEE route vs OpenRouter",
+          "label": "gpt-oss-120b",
+          "model_ratio": 1.405956
+        },
+        {
+          "cost_ratio": 1.941708,
+          "group": "Co-op TEE route vs OpenRouter",
+          "label": "Inkling 2 Small",
+          "model_ratio": 1.778614
+        },
+        {
+          "cost_ratio": 1.436096,
+          "group": "Co-op TEE route vs OpenRouter TEE route",
+          "label": "DeepSeek V4.1 Flash",
+          "model_ratio": 0.255481
+        },
+        {
+          "cost_ratio": 1.204553,
+          "group": "Inside the co-op: TEE route vs green route (upstream differs too)",
+          "label": "DeepSeek V4.1 Flash",
+          "model_ratio": 0.997242
+        },
+        {
+          "cost_ratio": 1.470996,
+          "group": "Inside the co-op: TEE route vs green route (upstream differs too)",
+          "label": "GLM 5.3",
+          "model_ratio": 0.579408
+        },
+        {
+          "cost_ratio": 7.496254,
+          "group": "Inside OpenRouter: :tee route vs ordinary route (endpoint differs too)",
+          "label": "DeepSeek V4.1 Flash",
+          "model_ratio": 3.856265
+        },
+        {
+          "cost_ratio": 0.897514,
+          "group": "Inside OpenRouter: :tee route vs ordinary route (endpoint differs too)",
+          "label": "GLM 5.3 Flash",
+          "model_ratio": 1.934447
+        },
+        {
+          "cost_ratio": 0.85344,
+          "group": "Inside OpenRouter: :tee route vs ordinary route (endpoint differs too)",
+          "label": "Gemma 4 31B",
+          "model_ratio": 2.774128
+        }
+      ],
+      "window": "2026-12-14 08:00 UTC"
+    }
+  ]
+}
