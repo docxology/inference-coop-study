@@ -1,0 +1,856 @@
+"""The report in docs/manuscript/: its tokens, its typed-number scan and its stamp.
+
+Every quantity in the manuscript is a ``{{TOKEN}}``. The tokens come from the study's
+tracked aggregates under ``docs/study/data/``, which the study harness writes
+from the run's receipts, so the manuscript never needs the local run directory.
+
+``scan`` rejects a digit typed into prose. Model names, route ids and task ids carry
+digits of their own (a version, a size), so the scan removes every name the study
+module defines before it looks; no name is listed here by hand.
+
+``stamp`` records the rendered PDF's digest beside the digest of every source it was
+rendered from. ``check_stamp`` tells a current PDF from a stale one without TeX,
+matplotlib or the template, so the native gate can run it.
+
+Standard library only.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import json
+import re
+from datetime import datetime
+from pathlib import Path
+from typing import Any
+
+from icoop import design as study_design
+
+MANUSCRIPT = Path("docs/manuscript")
+DATA = Path("docs/study/data")
+PDF = Path("output/pdf/inference-coop-study.pdf")
+STAMP = Path("output/pdf/inference-coop-study.json")
+NOT_SECTIONS = {"README.md", "AGENTS.md", "preamble.md"}
+# Files whose bytes decide what the PDF says. The rendered tree under output/ is derived.
+SOURCE_GLOBS = ("docs/manuscript/**/*", "docs/study/data/*", "scripts/report/*.py", "VERSION")
+SOURCE_FILES = ("src/icoop/manuscript.py",)
+
+TOKEN_RE = re.compile(r"\{\{([A-Z][A-Z0-9_]*)\}\}")
+
+
+# ---- tokens ------------------------------------------------------------------------------
+#
+# Every token is formatted here from docs/study/data/facts.json, which the study harness
+# writes from the run's receipts with the same functions that write docs/study/. Tables are
+# tokens too, so a table's numbers are never typed into a section.
+
+GROUP_SLUG = {
+    study_design.GROUP_GREEN: "GREEN_OR",
+    study_design.GROUP_TEE: "TEE_OR",
+    study_design.GROUP_TEE_TEE: "TEE_ORTEE",
+    study_design.GROUP_COOP_TEE: "COOP_TEE_GREEN",
+    study_design.GROUP_OR_TEE: "OR_TEE_STD",
+}
+UPSTREAM = {"greenpt": "GreenPT", "regolo": "Regolo", "tinfoil": "Tinfoil"}
+
+
+# The parts of facts.json the report reads. The report sees nothing else: `facts()` drops every
+# other key, so material kept out of the report cannot reach it, and a public copy of the data
+# needs only these (`report_facts`).
+REPORT_FACTS = ("generated", "design", "run", "prices", "comparisons", "groups", "noise_ratio", "baskets",
+                "paid_vs_list", "paid_calls", "paid_held", "cached", "reasoned", "windows", "sourced")
+
+
+def report_facts(full: dict[str, Any]) -> dict[str, Any]:
+    missing = [k for k in REPORT_FACTS if k not in full]
+    if missing:
+        raise KeyError(f"facts.json lacks {missing}; the study harness writes it (bin/icoop study-report --write)")
+    return {k: full[k] for k in REPORT_FACTS}
+
+
+def facts(root: Path) -> dict[str, Any]:
+    return report_facts(json.loads((root / DATA / "facts.json").read_text(encoding="utf-8")))
+
+
+def slug(text: str) -> str:
+    return re.sub(r"[^A-Z0-9]+", "_", text.upper()).strip("_")
+
+
+def x(v: float | None) -> str:
+    return "—" if v is None else f"{v:.2f}×"
+
+
+def rng(s: dict[str, Any] | None) -> str:
+    return "—" if not s or s["n"] < 2 else f"{s['min']:.2f}–{s['max']:.2f}"
+
+
+def usd(v: float | None, places: int = 2) -> str:
+    return "—" if v is None else f"${v:,.{places}f}"
+
+
+def coop_against_openrouter(f: dict[str, Any]) -> list[dict[str, Any]]:
+    """The comparisons that set a co-op route (B) against an OpenRouter route (A) and have a cost ratio."""
+    return [c for c in f["comparisons"] if c["b"].startswith("inference-coop/") and c["a"].startswith("openrouter/")
+            and c["cost_ratio"] is not None]
+
+
+def coop_cost_counts(f: dict[str, Any]) -> dict[str, int]:
+    """How many co-op-against-OpenRouter comparisons there are, how many cost more per call overall, and
+    how many cost more in every round. The report's tokens and the cover's headline both count with this."""
+    against = coop_against_openrouter(f)
+    return {"total": len(against), "dearer": sum(1 for c in against if c["cost_ratio"] > 1),
+            "every_round": sum(1 for c in against if c["cost_rounds"] and c["cost_rounds"]["min"] > 1)}
+
+
+# The measures a lead is judged on (definition `def:lead`): each ratio's field, its round range,
+# and whether the noise band applies; the score is a difference with its own round range.
+LEAD_MEASURES = {"cost": ("cost_ratio", "cost_rounds", False), "time": ("model_ratio", "model_rounds", True),
+                 "ttft": ("ttft_ratio", "ttft_rounds", True), "score": (None, "score_rounds", False)}
+
+
+def lead(c: dict[str, Any], measure: str, band: float) -> str | None:
+    """Which route of comparison `c` leads on `measure` (definition `def:lead`): "A", "B", or None
+    when neither does. Lower cost and time lead, and a higher score. A lead holds overall and in every
+    round, and a time ratio must also lie outside the noise band `band`; a comparison with fewer than
+    two rounds has no lead."""
+    field_, rounds_field, banded = LEAD_MEASURES[measure]
+    rounds = c.get(rounds_field)
+    if not rounds or rounds["n"] < 2:
+        return None
+    if field_ is None:
+        if c["score_a"] is None or c["score_b"] is None:
+            return None
+        d = c["score_b"] - c["score_a"]
+        return "B" if d > 0 and rounds["min"] > 0 else "A" if d < 0 and rounds["max"] < 0 else None
+    r = c.get(field_)
+    if r is None:
+        return None
+    theta = band if banded else 1.0
+    return "A" if r > theta and rounds["min"] > 1 else "B" if r < 1 / theta and rounds["max"] < 1 else None
+
+
+def coop_lead_counts(f: dict[str, Any]) -> dict[str, dict[str, int]]:
+    """Per measure, over the comparisons of a co-op route (B) with an OpenRouter route (A): how many
+    OpenRouter's route led, how many the co-op's, and how many neither. The report's tokens, its table
+    of leads and the cover all count with this."""
+    against = coop_against_openrouter(f)
+    out = {}
+    for measure in LEAD_MEASURES:
+        leads = [lead(c, measure, f["noise_ratio"]) for c in against]
+        out[measure] = {"openrouter": leads.count("A"), "co-op": leads.count("B"), "neither": leads.count(None),
+                        "total": len(against)}
+    return out
+
+
+def count_or_none(n: int) -> str:
+    return "none" if n == 0 else num(n)
+
+
+def count_words(n: int, noun: str) -> str:
+    """A small count in words with its noun: one call, two calls; larger counts in digits."""
+    words = ("no", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine", "ten")
+    return f"{words[n] if 0 <= n < len(words) else f'{n:,}'} {noun}{'' if n == 1 else 's'}"
+
+
+def num(v: float | int | None) -> str:
+    return "—" if v is None else f"{v:,}" if isinstance(v, int) else f"{v:,.0f}"
+
+
+def score(v: float | None) -> str:
+    return "—" if v is None else f"{v:.2f}"
+
+
+def signed(v: float | None) -> str:
+    """A signed difference with a true minus sign; a value that rounds to zero prints unsigned."""
+    if v is None:
+        return "—"
+    text = f"{v:+.2f}"
+    return "0.00" if text in ("+0.00", "-0.00") else text.replace("-", "−")
+
+
+def signed_range(s: dict[str, Any] | None) -> str:
+    return "—" if not s or s["n"] < 2 else f"{signed(s['min'])} to {signed(s['max'])}"
+
+
+def hhmm(iso: str | None) -> str:
+    return "—" if not iso else iso[11:16]
+
+
+# The template's page: text width in points, LaTeX's space either side of a table column, and a
+# generous width for one character of the body or code font.
+LINE_PT, TABCOLSEP_PT, CHAR_PT = 469.755, 6.0, 5.3
+
+
+def table(head: list[str], rows: list[list[str]], align: str | None = None) -> str:
+    """A pipe table; align is one letter per column (l or r), right for numbers by default.
+
+    Pandoc shares a wide table's width out in proportion to the dashes in each column's rule, so
+    the rules are a width budget. Each column starts at its longest text. If the total is more
+    characters than the page's line holds, text columns give way first, but never below their
+    longest word, so wrapping happens only at spaces; a numeric column never wraps."""
+    align = align or "l" + "r" * (len(head) - 1)
+    cols = [[h, *(r[i] for r in rows)] for i, h in enumerate(head)]
+    longest_word = [max(3, *(len(w) for v in col for w in v.split())) for col in cols]
+    # A numeric column is as wide as its widest value, or as half its header, which wraps onto two
+    # lines at most.
+    natural = [max(w + 1, -(-len(col[0]) // 2) + 2, *(len(v) for v in col[1:])) if a == "r"
+               else max(3, *(len(v) for v in col)) for col, w, a in zip(cols, longest_word, align)]
+    floor = [n if a == "r" else w for n, w, a in zip(natural, longest_word, align)]
+    widths = [n + 1 for n in natural]
+    budget = int((LINE_PT - 2 * TABCOLSEP_PT * len(head)) / CHAR_PT)
+    while sum(widths) > budget:
+        slack = [(w - (f + 1), i) for i, (w, f, a) in enumerate(zip(widths, floor, align)) if a == "l"]
+        give, i = max(slack, default=(0, -1))
+        if give <= 0:
+            break
+        widths[i] -= 1
+    rule = ["-" * w + ":" if a == "r" else ":" + "-" * w for a, w in zip(align, widths)]
+    # The template's header filter lets a header break between any two letters; it leaves a header
+    # holding a span alone, so these wrap at spaces, inside a column sized to their longest word.
+    lines = ["| " + " | ".join(f"[{h}]{{.header}}" for h in head) + " |", "| " + " | ".join(rule) + " |"]
+    lines += ["| " + " | ".join(r) + " |" for r in rows]
+    return "\n".join(lines)
+
+
+def route_name(r: dict[str, Any], routes: list[dict[str, Any]]) -> str:
+    """The route kind, with the selector's last part when one model has two routes of that kind."""
+    twins = [o for o in routes if o["set"] == r["set"] and o["route"] == r["route"]]
+    return r["route"] + (f" (`{r['model'].rsplit('/', 1)[1]}`)" if len(twins) > 1 else "")
+
+
+def comparison_label(c: dict[str, Any], routes: list[dict[str, Any]]) -> str:
+    """'B vs A' from the two routes, so a dated snapshot on either side is named."""
+    by_model = {r["model"]: r for r in routes}
+    return f"{route_name(by_model[c['b']], routes)} vs {route_name(by_model[c['a']], routes)}"
+
+
+def tokens(root: Path) -> dict[str, str]:
+    """The manuscript's token map, every value a string."""
+    f = facts(root)
+    run, design, prices = f["run"], f["design"], f["prices"]
+    routes = design["routes"]
+    out: dict[str, str] = {"VERSION": (root / "VERSION").read_text(encoding="utf-8").strip()}
+    # Where the report's archive lives and the DOI it is cited by: config.yaml sets both, once.
+    archive, doi = config_field(root, "repository_url"), config_field(root, "doi")
+    if not archive or not doi:
+        raise ValueError("config.yaml must name the public archive (repository_url) and the DOI that the "
+                         "reproduction section points to")
+    out.update({"ARCHIVE_URL": archive, "DOI": doi})
+
+    # -- the run
+    segs = run["segments"]
+    fails = run["failures"]
+    meter = run["meter_segments"]
+    ratios = [m["meter"] / m["recorded"] for m in meter if m["recorded"]]
+    out.update({
+        "CALLS": num(run["calls"]), "CALLS_OK": num(run["ok"]), "CALLS_FAILED": num(run["calls"] - run["ok"]),
+        "SKIPPED": num(run["skipped"]),
+        "ROUNDS": num(run["rounds"]), "CELL_MIN": num(run["cell_min"]), "CELL_MAX": num(run["cell_max"]),
+        "ROUTES": num(len(routes)), "SETS": num(len(design["sets"])), "TASKS": num(len(design["tasks"])),
+        "COOP_ROUTES": num(sum(1 for r in routes if r["side"] == "co-op")),
+        "OR_ROUTES": num(sum(1 for r in routes if r["side"] == "openrouter")),
+        "COMPARISONS": num(len(f["comparisons"])), "GROUPS": num(len(GROUP_SLUG)),
+        "RUN_DATE": segs[0]["started"][:10], "RUN_START": hhmm(segs[0]["started"]),
+        "RUN_END": hhmm(segs[-1]["finished"]), "SEGMENTS": num(len(segs)),
+        "SEGMENT_WINDOWS": ", ".join(f"{hhmm(s['started'])}–{hhmm(s['finished'])}" for s in segs[:-1])
+                           + f" and {hhmm(segs[-1]['started'])}–{hhmm(segs[-1]['finished'])}",
+        "SPEND_COOP": usd(run["recorded_usd"]["co-op"]), "SPEND_OR": usd(run["recorded_usd"]["openrouter"]),
+        "SPEND_TOTAL": usd(sum(run["recorded_usd"].values())),
+        "CAP_COOP": usd(run["caps"]["coop_usd"], 0), "CAP_OR": usd(run["caps"]["openrouter_usd"], 0),
+        "CAP_ROUTE": usd(run["caps"]["arm_usd"], 0),
+        "METER_DEVIATION_PCT": f"{max(abs(r - 1) for r in ratios) * 100:.1f}%" if ratios else "—",
+        "METER_SUM": usd(sum(m["meter"] for m in meter), 4), "METER_RECORDED": usd(sum(m["recorded"] for m in meter), 4),
+        "METER_SUM_RATIO": f"{sum(m['meter'] for m in meter) / sum(m['recorded'] for m in meter):.4f}×" if meter else "—",
+        "METER_BETWEEN": usd(run["meter_between"], 4), "METER_SPAN": usd(run["meter_span"], 2),
+        "OMP_VERSION": (run["omp"] or "—").split("/", 1)[-1], "PYTHON_VERSION": run["python"] or "—",
+        "SEED": str(run["seed"]), "SUMMARY_EXCERPT_CHARS": num(run["summary_excerpt_chars"]),
+        "FAIL_DEADLINE": num(sum(1 for x_ in fails if x_["error"] == "deadline exceeded")),
+        "FAIL_IDLE": num(sum(1 for x_ in fails if x_["error"] == "upstream idle timeout")),
+        "OVERHEAD_COOP_S": f"{run['overhead_s']['co-op']['median']:.2f}",
+        "OVERHEAD_OR_S": f"{run['overhead_s']['openrouter']['median']:.2f}",
+        "NOISE_RATIO": f"{f['noise_ratio']}×", "NOISE_THETA": f"{f['noise_ratio']}",
+        "REASONING_FLOOR": num(design["reasoning_tokens_floor"]),
+        "PAID_TOLERANCE": f"{design['paid_tolerance']:.0%}",
+        "ALLOWANCE": usd(f["sourced"]["coop_allowance_usd"], 0),
+        "OR_CREDITS_FOR_ALLOWANCE": usd(max(0.0, min(
+            f["sourced"]["coop_allowance_usd"] / (1 + f["sourced"]["openrouter_card_fee"]),
+            f["sourced"]["coop_allowance_usd"] - f["sourced"]["openrouter_card_fee_min_usd"]))),
+        "OR_CARD_FEE": f"{f['sourced']['openrouter_card_fee'] * 100:g}%",
+        "OR_CARD_FEE_MIN": usd(f["sourced"]["openrouter_card_fee_min_usd"]),
+        "PRICES_READ": prices["read"] or "—", "OR_MODELS": num(prices["openrouter_models"]),
+        "OR_PROVIDERS": num(prices["openrouter_providers"]), "OR_TEE_VARIANTS": num(prices["tee_variants"]),
+        "TASK_COST_CAP_MIN": usd(min(t["max_cost"] for t in design["tasks"])),
+        "TASK_COST_CAP_MAX": usd(max(t["max_cost"] for t in design["tasks"])),
+    })
+
+    # -- comparison groups and single comparisons
+    for g in f["groups"]:
+        k = GROUP_SLUG[g["group"]]
+        out.update({f"{k}_N": num(g["cost_n"]), f"{k}_COST_MIN": x(g["cost_min"]), f"{k}_COST_MAX": x(g["cost_max"]),
+                    f"{k}_TIME_MIN": x(g["model_min"]), f"{k}_TIME_MAX": x(g["model_max"]),
+                    f"{k}_SCORE_DIFF": "—" if g["score_diff"] is None else f"{g['score_diff']:+.2f}"})
+    for c in f["comparisons"]:
+        k = f"{GROUP_SLUG[c['group']]}_{slug(c['label'])}"
+        out.update({f"{k}_COST": x(c["cost_ratio"]), f"{k}_COST_RANGE": rng(c["cost_rounds"]),
+                    f"{k}_TIME": x(c["model_ratio"]), f"{k}_TIME_RANGE": rng(c["model_rounds"]),
+                    f"{k}_WALL": x(c["wall_ratio"]), f"{k}_TTFT": x(c["ttft_ratio"]),
+                    f"{k}_PER_OUT": x(c["cost_per_out_ratio"]),
+                    f"{k}_SCORE_A": score(c["score_a"]), f"{k}_SCORE_B": score(c["score_b"]),
+                    f"{k}_TASKS_USED": num(len(c["tasks_used"])), f"{k}_TASKS_TOTAL": num(c["tasks_total"])})
+    out["THIN_COMPARISONS"] = num(sum(1 for c in f["comparisons"] if c["thin"]))
+    thin = [c for c in f["comparisons"] if c["thin"]]
+    if len(thin) == 1:
+        out.update({"THIN_MODEL": thin[0]["label"], "THIN_GROUP_SLUG": GROUP_SLUG[thin[0]["group"]]})
+
+    # Per group, over the comparisons that are not thin: which model sits at each end, and the
+    # first-token and wall-time ranges.
+    for g in GROUP_SLUG:
+        comps = [c for c in f["comparisons"] if c["group"] == g and not c["thin"]]
+        k = GROUP_SLUG[g]
+        for field, name in (("cost_ratio", "COST"), ("model_ratio", "TIME")):
+            have = [c for c in comps if c[field] is not None]
+            if len(have) > 1:
+                out[f"{k}_{name}_MIN_MODEL"] = min(have, key=lambda c: c[field])["label"]
+                out[f"{k}_{name}_MAX_MODEL"] = max(have, key=lambda c: c[field])["label"]
+        for field, name in (("ttft_ratio", "TTFT"), ("wall_ratio", "WALL")):
+            vals = [c[field] for c in comps if c[field] is not None]
+            if vals:
+                out[f"{k}_{name}_MIN"], out[f"{k}_{name}_MAX"] = x(min(vals)), x(max(vals))
+
+    # Co-op route (B) against an OpenRouter route (A): how many cost more per call.
+    against = coop_against_openrouter(f)
+    counts = coop_cost_counts(f)
+    out.update({"COOP_VS_OR": num(counts["total"]), "COOP_DEARER": num(counts["dearer"]),
+                "COOP_DEARER_EVERY_ROUND": num(counts["every_round"])})
+    # Which route leads on each measure (definition `def:lead`), counted over the same comparisons.
+    leads = coop_lead_counts(f)
+    for measure, key in (("cost", "COST"), ("time", "TIME"), ("ttft", "TTFT"), ("score", "SCORE")):
+        out.update({f"LEAD_{key}_OR": count_or_none(leads[measure]["openrouter"]),
+                    f"LEAD_{key}_COOP": count_or_none(leads[measure]["co-op"]),
+                    f"LEAD_{key}_NEITHER": count_or_none(leads[measure]["neither"])})
+    band_ = f["noise_ratio"]
+
+    def led(cs: list[dict[str, Any]], measure: str, side: str | None = None) -> list[dict[str, Any]]:
+        return [c for c in cs if (lead(c, measure, band_) if side is None else lead(c, measure, band_) == side)]
+
+    def named(cs: list[dict[str, Any]]) -> str:
+        return "; ".join(f"{c['label']}, {comparison_label(c, routes)}" for c in cs) or "none"
+    time_coop, ttft_coop = named(led(against, "time", "B")), named(led(against, "ttft", "B"))
+    out["LEAD_COOP_TIME_SENTENCE"] = (
+        f"The co-op's route led on model time and on first-token time only for {time_coop}." if time_coop == ttft_coop
+        else f"The co-op's route led on model time only for {time_coop}, and on first-token time only for {ttft_coop}.")
+    coop_scores = leads["score"]["co-op"]
+    out["LEAD_SCORE_SENTENCE"] = (
+        "On these tasks and graders, the co-op's higher price bought no higher score."
+        if coop_scores == 0 and coop_cost_counts(f)["dearer"] == leads["score"]["total"]
+        else f"The co-op's route led on mean score in {count_or_none(coop_scores)} of them.")
+    out.update({"LEAD_TIME_COOP_LIST": time_coop, "LEAD_TTFT_COOP_LIST": ttft_coop,
+                "LEAD_SCORE_ANY": count_or_none(len(led(f["comparisons"], "score"))),
+                "LEAD_SCORE_LIST": named(led(f["comparisons"], "score"))})
+    # Of the co-op-against-OpenRouter comparisons that are not thin, how many model-time ratios sit
+    # inside the noise band either side of parity.
+    timed = [c for c in against if not c["thin"] and c["model_ratio"] is not None]
+    band = f["noise_ratio"]
+    out.update({"TIME_NOISE_N": num(len(timed)),
+                "TIME_NOISE_IN": num(sum(1 for c in timed if 1 / band <= c["model_ratio"] <= band))})
+
+    # Model-time ratios that stay on the same side of parity in every segment of the run.
+    windows = f["windows"]
+    same = 0
+    for i, c in enumerate(f["comparisons"]):
+        per = [w["comparisons"][i]["model_ratio"] for w in windows]
+        if c["model_ratio"] is not None and all(v is not None and (v > 1) == (c["model_ratio"] > 1) for v in per):
+            same += 1
+    out["WINDOWS_SAME_SIDE"] = num(same)
+
+    # Baskets: for each co-op route set against an OpenRouter route, does the allowance buy fewer
+    # baskets on the co-op route?
+    per_spend = {b["model"]: b["per_spend"] for b in f["baskets"]}
+    pairs = [(per_spend[c["b"]], per_spend[c["a"]]) for c in against if c["b"] in per_spend and c["a"] in per_spend]
+    out.update({"BASKET_PAIRS": num(len(pairs)), "BASKET_COOP_FEWER": num(sum(1 for b, a in pairs if b < a))})
+
+    # The failed calls, as a sentence.
+    titles = {t["id"]: t["title"] for t in design["tasks"]}
+    out["FAILURE_LIST"] = "; ".join(
+        f"{x_['set']} on the {x_['route']} route ({titles.get(x_['task'], x_['task']).lower()}, {x_['error']})"
+        for x_ in run["failures"])
+
+    # -- what calls paid against the listed price
+    paid = f["paid_vs_list"]
+    or_paid = [(r, paid[r["model"]]) for r in routes if r["side"] == "openrouter" and r["model"] in paid]
+    coop_paid = [(r, paid[r["model"]]) for r in routes if r["side"] == "co-op" and r["model"] in paid]
+    lo = min(or_paid, key=lambda p: p[1]["median"])
+    hi = max(or_paid, key=lambda p: p[1]["median"])
+    out.update({
+        "OR_PAID_MIN": x(lo[1]["median"]), "OR_PAID_MIN_ROUTE": f"{lo[0]['set']}, {route_name(lo[0], routes)}",
+        "OR_PAID_MAX": x(hi[1]["median"]), "OR_PAID_MAX_ROUTE": f"{hi[0]['set']}, {route_name(hi[0], routes)}",
+        "COOP_PAID_AT_LIST": num(sum(1 for _, p in coop_paid if abs(p["median"] - 1) <= design["paid_tolerance"])),
+        "COOP_PAID_ROUTES": num(len(coop_paid)),
+        "COOP_PAID_CALLS": num(f["paid_calls"]["co-op"]),
+        "COOP_PAID_HELD": count_words(f["paid_held"], "call"),
+    })
+    # The report says every co-op call it compares paid list price, and that a held call is left out.
+    off_list = sum(p["below"] + p["above"] for _, p in coop_paid)
+    if off_list or not f["paid_held"]:
+        raise ValueError(f"04_results.md states that every co-op call compared paid list price and that a held call "
+                         f"is left out; the facts have {off_list} off list and {f['paid_held']} held: revise the text")
+
+    # -- baskets, per route
+    for b in f["baskets"]:
+        k = f"BASKET_{slug(b['set'])}_{slug(b['route'])}" + (
+            f"_{slug(b['model'].rsplit('/', 1)[1])}" if len([o for o in f["baskets"] if o["set"] == b["set"]
+                                                            and o["route"] == b["route"]]) > 1 else "")
+        out.update({f"{k}_PER_SPEND": num(b["per_spend"]), f"{k}_COST": usd(b["cost_usd"], 4)})
+    if f["baskets"]:
+        out["BASKET_SPEND"] = usd(f["baskets"][0]["spend_usd"], 0)
+        out["BASKET_ROUTES"] = num(len(f["baskets"]))
+    # Whether each route returned reasoning with thinking off and on: this explains the thin comparison.
+    for h in f["reasoned"]:
+        k = f"REASONED_{slug(h['set'])}_{slug(h['route'])}"
+        out.update({f"{k}_OFF": num(h["off"]), f"{k}_OFF_REASONED": num(h["off_reasoned"]),
+                    f"{k}_ON": num(h["on"]), f"{k}_ON_REASONED": num(h["on_reasoned"])})
+
+    # Single-turn calls that read cached input despite the per-call session id.
+    cached = f["cached"]
+    mostly = [c for c in cached if c["calls"] and c["cached"] * 2 > c["calls"]]
+    out.update({"CACHED_SINGLE": num(sum(c["cached"] for c in cached)),
+                "SINGLE_CALLS": num(sum(c["calls"] for c in cached)),
+                "CACHED_MOSTLY_ROUTES": num(len(mostly))})
+    for c in cached:
+        k = f"CACHE_{slug(c['set'])}_{slug(c['route'])}"
+        if len([o for o in cached if o["set"] == c["set"] and o["route"] == c["route"]]) > 1:
+            k += f"_{slug(c['model'].rsplit('/', 1)[1])}"
+        out.update({f"{k}_CACHED": num(c["cached"]), f"{k}_CALLS": num(c["calls"])})
+
+    out.update(tables(f, routes))
+    out.update(task_cost_table(root, f, routes))
+    out.update(list_price_tokens(f))
+    out.update(pilot_tokens(root))
+    return dict(sorted(out.items()))
+
+
+def task_cost_table(root: Path, f: dict[str, Any], routes: list[dict[str, Any]]) -> dict[str, str]:
+    """Per comparison and task, cost per call B ÷ A (ratio of medians), from comparisons.csv, as two
+    tables of a few tasks each so they fit the page. A task left out of the comparison's ratios is
+    shown in parentheses. Also counts, over the co-op-against-OpenRouter comparisons that are not
+    thin, the task ratios that enter a ratio and how many of them are above parity."""
+    import csv
+    with (root / DATA / "comparisons.csv").open(encoding="utf-8", newline="") as fh:
+        cells: dict[tuple[str, str, str], str] = {}
+        for r in csv.DictReader(fh):
+            key = (r["a"], r["b"], r["task"])
+            if key in cells:
+                raise ValueError(f"comparisons.csv repeats {key}")
+            cells[key] = r["cost_ratio"]
+    tasks = f["design"]["tasks"]
+    by_model = {r["model"]: r for r in routes}
+    half = (len(tasks) + 1) // 2
+    out = {}
+    for name, part in (("TABLE_TASK_COST_A", tasks[:half]), ("TABLE_TASK_COST_B", tasks[half:])):
+        rows = []
+        for c in f["comparisons"]:
+            row = [c["label"], comparison_label(c, routes)]
+            for task in part:
+                v = cells.get((c["a"], c["b"], task["id"]))
+                text = "—" if not v else x(float(v))
+                row.append(text if task["id"] in c["tasks_used"] or text == "—" else f"({text})")
+            rows.append(row)
+        out[name] = table(["Model", "Comparison (B vs A)", *[t["title"] for t in part]], rows, "ll" + "r" * len(part))
+    against = [c for c in f["comparisons"] if not c["thin"] and by_model[c["b"]]["side"] == "co-op"
+               and by_model[c["a"]]["side"] == "openrouter"]
+    used = [float(cells[(c["a"], c["b"], t)]) for c in against for t in c["tasks_used"] if cells.get((c["a"], c["b"], t))]
+    out.update({"TASK_CELLS": num(len(used)), "TASK_CELLS_DEARER": num(sum(1 for v in used if v > 1))})
+    return out
+
+
+def list_price_tokens(f: dict[str, Any]) -> dict[str, str]:
+    """Over every co-op-against-OpenRouter comparison: in how many the co-op route's listed input and
+    output prices are above the OpenRouter route's headline prices."""
+    price = {r["model"]: r for r in f["prices"]["rows"] if r.get("in") is not None}
+    routes = {r["model"]: r for r in f["design"]["routes"]}
+    pairs = [(price[c["b"]], price[c["a"]]) for c in f["comparisons"]
+             if routes[c["b"]]["side"] == "co-op" and routes[c["a"]]["side"] == "openrouter"
+             and c["a"] in price and c["b"] in price]
+    # OpenRouter routes served by more than one endpoint: where the median endpoint's input price
+    # sits against the headline.
+    multi = [r for r in price.values() if r["side"] == "openrouter" and (r.get("endpoints") or 0) > 1
+             and r.get("median_in") is not None]
+    return {"LIST_PAIRS": num(len(pairs)),
+            "LIST_ABOVE_IN": num(sum(1 for b, a in pairs if b["in"] > a["in"])),
+            "LIST_ABOVE_OUT": num(sum(1 for b, a in pairs if b["out"] > a["out"])),
+            "OR_MULTI_ROUTES": num(len(multi)),
+            "OR_MEDIAN_ABOVE_IN": num(sum(1 for r in multi if r["median_in"] > r["in"])),
+            "OR_MEDIAN_BELOW_IN": num(sum(1 for r in multi if r["median_in"] < r["in"]))}
+
+
+def pilot_route(model: str) -> str:
+    """A pilot arm named as the study names its routes; full selectors stay in the pilot's data."""
+    if model.startswith("inference-coop/"):
+        return "co-op TEE" if model.split("/")[1] == "tinfoil" else "co-op green"
+    name = "OpenRouter TEE" if model.endswith(":tee") else "OpenRouter"
+    return name + (" (dated snapshot)" if re.search(r"-\d{4}(:tee)?$", model) else "")
+
+
+def pilot_tokens(root: Path) -> dict[str, str]:
+    """The pilot of 2026-12-13, from docs/study/data/pilot.json."""
+    pf = json.loads((root / DATA / "pilot.json").read_text(encoding="utf-8"))
+    arms = pf["arms"]
+    check = pf["coop_spend_check"] or {}
+    by_model = {a["model"]: a for a in arms}
+    rows = []
+    for r in pf["ratios"]:
+        coop = next(a for a in arms if a["pair"] == r["pair"] and a["side"] == "co-op")
+        orr = by_model[r["a"]]
+        rows.append([r["pair"].split(": ", 1)[-1].removesuffix(" in a TEE"), pilot_route(coop["model"]), pilot_route(orr["model"]),
+                     x(r["cost_ratio"]), f"{coop['ttft_ms']:,.0f} / {orr['ttft_ms']:,.0f}",
+                     f"{coop['tokens_per_s']:.0f} / {orr['tokens_per_s']:.0f}"])
+    ratios = [r["cost_ratio"] for r in pf["ratios"]]
+    return {
+        "PILOT_DATE": pf["started"][:10], "PILOT_START": hhmm(pf["started"]), "PILOT_END": hhmm(pf["finished"]),
+        "PILOT_RUNS": num(pf["runs"]), "PILOT_ARMS": num(len(arms)), "PILOT_PROMPT_WORDS": num(pf["prompt_words"]),
+        "PILOT_CALLS": num(sum(a["runs"] for a in arms)),
+        "PILOT_INPUT_TOKENS": num(round(sorted(a["input_tokens"] for a in arms)[len(arms) // 2])),
+        "PILOT_OUTPUT_TOKENS": num(round(sorted(a["output_tokens"] for a in arms)[len(arms) // 2])),
+        "PILOT_COST_MIN": x(min(ratios)), "PILOT_COST_MAX": x(max(ratios)),
+        "PILOT_METER": usd(check.get("spend_delta"), 5), "PILOT_RECORDED": usd(check.get("recorded"), 5),
+        "TABLE_PILOT": table(["Model", "Co-op route", "OpenRouter route", "Cost per call, co-op ÷ OpenRouter",
+                              "First token, ms (co-op / OpenRouter)", "Output tokens/s (co-op / OpenRouter)"],
+                             rows, "lllrrr"),
+    }
+
+
+def tables(f: dict[str, Any], routes: list[dict[str, Any]]) -> dict[str, str]:
+    """The report's tables, each a token."""
+    design, run, prices = f["design"], f["run"], f["prices"]
+    kinds = (study_design.GREEN, study_design.TEE, study_design.STANDARD, study_design.OR_TEE)
+
+    def cell(set_: str, kind: str) -> str:
+        found = [r for r in routes if r["set"] == set_ and r["route"] == kind]
+        if not found:
+            return "—"
+        if kind in (study_design.GREEN, study_design.TEE):
+            return UPSTREAM.get(found[0]["model"].split("/")[1], found[0]["model"].split("/")[1])
+        return " and ".join(f"`{r['model'].split('/', 2)[2]}`" for r in found)
+
+    out = {"TABLE_ROUTES": table(["Model", *kinds], [[s, *(cell(s, k) for k in kinds)] for s in design["sets"]],
+                                 "lllll")}
+    out["TABLE_TASKS"] = table(
+        ["Task", "Stands for", "Reasoning", "Graded by", "Cap per call"],
+        [[t["title"], t["kind"], t["thinking"], t["grader"] or "—", usd(t["max_cost"])] for t in design["tasks"]],
+        "llllr")
+    comps = f["comparisons"]
+    out["TABLE_COST"] = table(
+        ["Model", "Comparison (B vs A)", "Cost per call", "Round range", "Per output token", "Tasks"],
+        [[c["label"], comparison_label(c, routes), x(c["cost_ratio"]), rng(c["cost_rounds"]), x(c["cost_per_out_ratio"]),
+          f"{len(c['tasks_used'])} of {c['tasks_total']}"] for c in comps], "llrrrr")
+    band = f["noise_ratio"]
+    by_model = {r["model"]: r for r in routes}
+
+    def leader(c: dict[str, Any], measure: str) -> str:
+        side = lead(c, measure, band)
+        return "—" if side is None else by_model[c["a" if side == "A" else "b"]]["route"]
+    out["TABLE_LEADS"] = table(
+        ["Model", "Comparison (B vs A)", "Cost", "Model time", "First token", "Score"],
+        [[c["label"], comparison_label(c, routes), *(leader(c, m) for m in LEAD_MEASURES)] for c in comps],
+        "llllll")
+    out["TABLE_SCORES"] = table(
+        ["Model", "Comparison (B vs A)", "Score A", "Score B", "Difference", "Round range"],
+        [[c["label"], comparison_label(c, routes), score(c["score_a"]), score(c["score_b"]),
+          signed(None if c["score_a"] is None or c["score_b"] is None else c["score_b"] - c["score_a"]),
+          signed_range(c.get("score_rounds"))] for c in comps], "llrrrr")
+    out["TABLE_TIME"] = table(
+        ["Model", "Comparison (B vs A)", "Model time", "Round range", "First token", "Round range", "Wall time"],
+        [[c["label"], comparison_label(c, routes), x(c["model_ratio"]), rng(c["model_rounds"]), x(c["ttft_ratio"]),
+          rng(c.get("ttft_rounds")), x(c["wall_ratio"])] for c in comps], "llrrrrr")
+    out["TABLE_PRICES"] = table(
+        ["Model", "Route", "Input", "Output", "Endpoint median, input", "Endpoint median, output"],
+        [[r["set"], route_name(r, routes), usd(r["in"], 3), usd(r["out"], 3), usd(r["median_in"], 3),
+          usd(r["median_out"], 3)]
+         for r in prices["rows"]], "llrrrr")
+    paid = f["paid_vs_list"]
+    out["TABLE_PAID"] = table(
+        ["Model", "Route", "Paid ÷ list, median", "Range", "Below list", "Above list"],
+        [[r["set"], route_name(r, routes), x(paid[r["model"]]["median"]),
+          f"{paid[r['model']]['min']:.2f}–{paid[r['model']]['max']:.2f}",
+          num(paid[r["model"]]["below"]), num(paid[r["model"]]["above"])] for r in routes if r["model"] in paid],
+        "llrrrr")
+    out["TABLE_BASKETS"] = table(
+        ["Model", "Route", "Basket cost", "Model time (s)", "Mean score", "Baskets per allowance"],
+        [[b["set"], route_name(b, f["baskets"]), usd(b["cost_usd"], 4), f"{b['model_s']:.0f}", score(b["score"]),
+          num(b["per_spend"])] for b in f["baskets"]], "llrrrr")
+    out["TABLE_CACHE"] = table(
+        ["Model", "Route", "Single-turn calls", "Read cached input"],
+        [[c["set"], route_name(c, routes), num(c["calls"]), num(c["cached"])] for c in f["cached"] if c["cached"]],
+        "llrr")
+    meter = run["meter_segments"]
+    out["TABLE_METER"] = table(
+        ["Segment", "Window (UTC)", "Meter rise", "Recorded", "Meter ÷ recorded"],
+        [[str(i + 1), f"{hhmm(s['started'])}–{hhmm(s['finished'])}", usd(m["meter"], 4), usd(m["recorded"], 4),
+          f"{m['meter'] / m['recorded']:.4f}×"] for i, (s, m) in enumerate(zip(run["segments"], meter))], "lrrrr")
+    windows = f["windows"]
+    out["TABLE_WINDOWS"] = table(
+        ["Model", "Comparison (B vs A)", *[w["window"][11:] for w in windows]],
+        [[c["label"], comparison_label(c, routes), *[x(w["comparisons"][i]["model_ratio"]) for w in windows]]
+         for i, c in enumerate(f["comparisons"])], "ll" + "r" * len(windows))
+    out["TABLE_ROUTE_IDS"] = table(
+        ["Model", "Route", "omp selector"],
+        [[r["set"], r["route"], f"`{r['model']}`"] for r in routes], "lll")
+    return out
+
+
+# ---- the typed-number scan -----------------------------------------------------------------
+
+
+def designations() -> list[str]:
+    """Names that carry digits of their own, longest first, taken from the study module."""
+    names = set(study_design.SETS)
+    for arm in study_design.ARMS:
+        names.add(arm.model)
+        names.add(arm.model.split("/", 1)[1])
+        names.add(arm.model.rsplit("/", 1)[1])
+    names.update(t.id for t in study_design.TASKS)
+    return sorted((n for n in names if re.search(r"\d", n)), key=len, reverse=True)
+
+
+_PRE = (
+    re.compile(r"^```.*?^```", re.S | re.M),  # fenced blocks
+    re.compile(r"<!--.*?-->", re.S),  # comments
+    re.compile(r"`[^`\n]*`"),  # code spans
+    TOKEN_RE,  # tokens
+)
+# Display math, then inline math. Notation may use single digits (a subscript, a fraction's one);
+# a decimal or a number of two or more digits inside math is data and must be a token.
+MATH = (re.compile(r"^\$\$.*?^\$\$", re.S | re.M), re.compile(r"\$[^$\n]+\$"))
+MATH_NUMBER = re.compile(r"\d+\.\d+|\d{2,}")
+_STRIP = (
+    *MATH,
+    re.compile(r"\[@[^\]]*\]|@(?:fig|sec|tbl|eq|def|prop)[\w:-]*"),  # citations and cross-references
+    re.compile(r"\{[#.][^}]*\}"),  # attributes and labels
+    re.compile(r"\]\([^)]*\)"),  # link and image targets
+    re.compile(r"https?://\S+"),  # bare addresses
+)
+
+
+def sections(root: Path) -> list[Path]:
+    return sorted(p for p in (root / MANUSCRIPT).glob("*.md") if p.name not in NOT_SECTIONS)
+
+
+def hydrated_abstract(root: Path) -> list[str]:
+    """The abstract as plain paragraphs, its tokens filled in and its heading and citations dropped:
+    the text the archive's README and its DOI record carry, so neither types a number."""
+    text = (root / MANUSCRIPT / "00_abstract.md").read_text(encoding="utf-8")
+    text = re.sub(r"^#.*$", "", text, flags=re.M)
+    known = tokens(root)
+    text = TOKEN_RE.sub(lambda m: known[m.group(1)], text)
+    text = re.sub(r"\s*\[@[^\]]+\]", "", text)
+    return [" ".join(p.split()) for p in re.split(r"\n\s*\n", text) if p.strip()]
+
+
+def changelog(root: Path) -> Path:
+    """The report's changelog: ``CHANGELOG.md`` in a published archive, ``docs/release/CHANGELOG.md`` here."""
+    top = root / "CHANGELOG.md"
+    return top if top.is_file() else root / "docs" / "release" / "CHANGELOG.md"
+
+
+def alt_texts(root: Path) -> dict[str, str]:
+    """The figures' alt text, by label, and the cover's under ``cover``: text the PDF carries as tags."""
+    path = root / MANUSCRIPT / "figure_alt.json"
+    alts = json.loads(path.read_text(encoding="utf-8")) if path.is_file() else {}
+    if (root / MANUSCRIPT / "config.yaml").is_file():
+        try:
+            alts["cover"] = config_field(root, "alt")
+        except KeyError:  # no cover configured
+            pass
+    return alts
+
+
+def scan(root: Path) -> list[str]:
+    """Every digit typed into a section's prose or a figure's alt text, with where it is."""
+    names = designations()
+    failures = []
+    for label, alt in alt_texts(root).items():
+        text = alt
+        for name in names:
+            text = re.sub(r"\s+".join(map(re.escape, name.split())), " ", text)
+        if re.search(r"\d", text):
+            failures.append(f"alt text of {label}: typed digit: {alt.strip()[:100]}")
+    blank = lambda m: re.sub(r"[^\n]", " ", m.group(0))  # noqa: E731
+    for path in sections(root):
+        text = path.read_text(encoding="utf-8")
+        for pattern in _PRE:
+            text = pattern.sub(blank, text)
+        for pattern in MATH:
+            for m in pattern.finditer(text):
+                if MATH_NUMBER.search(m.group(0)):
+                    n = text.count("\n", 0, m.start()) + 1
+                    failures.append(f"{path.relative_to(root)}:{n}: typed number in math: {m.group(0).strip()[:100]}")
+        for pattern in _STRIP:
+            text = pattern.sub(lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
+        for name in names:  # a name may wrap across lines in the source
+            text = re.sub(r"\s+".join(map(re.escape, name.split())),
+                          lambda m: re.sub(r"[^\n]", " ", m.group(0)), text)
+        for n, line in enumerate(text.splitlines(), 1):
+            for m in re.finditer(r"\d", line):
+                original = path.read_text(encoding="utf-8").splitlines()[n - 1]
+                failures.append(f"{path.relative_to(root)}:{n}: typed digit in prose: {original.strip()[:100]}")
+                break
+    return failures
+
+
+def unknown_tokens(root: Path) -> list[str]:
+    """Tokens a section uses that the token map does not define."""
+    known = tokens(root)
+    out = []
+    for path in sections(root):
+        for name in sorted(set(TOKEN_RE.findall(path.read_text(encoding="utf-8")))):
+            if name not in known:
+                out.append(f"{path.relative_to(root)}: unknown token {{{{{name}}}}}")
+    return out
+
+
+def config_field(root: Path, key: str) -> str:
+    """One quoted scalar of config.yaml, read without a YAML library (the file keeps them literal)."""
+    config = (root / MANUSCRIPT / "config.yaml").read_text(encoding="utf-8")
+    m = re.search(rf'^\s*(?:-\s+)?{re.escape(key)}:\s*"([^"]*)"', config, re.M)
+    if m is None:
+        raise KeyError(f"config.yaml has no quoted {key}")
+    return m.group(1)
+
+
+def cff_field(root: Path, key: str) -> str | None:
+    cff = root / "CITATION.cff"
+    if not cff.is_file():
+        return None
+    m = re.search(rf'^{re.escape(key)}:\s*"?([^"\n]*)"?\s*$', cff.read_text(encoding="utf-8"), re.M)
+    return m.group(1).strip() if m else None
+
+
+def config_version(root: Path) -> list[str]:
+    """config.yaml's version fields must equal VERSION (the template reads config literally), and
+    CITATION.cff must agree with both: its version with VERSION, and any DOI it gives with the
+    DOI in config.yaml, the one place the report's DOI is set."""
+    version = (root / "VERSION").read_text(encoding="utf-8").strip()
+    config = (root / MANUSCRIPT / "config.yaml").read_text(encoding="utf-8")
+    found = re.findall(r'^\s*(?:version|intended_version):\s*"([^"]*)"', config, re.M)
+    out = [f"config.yaml says version {v!r}; VERSION says {version!r}" for v in found if v != version]
+    try:
+        dated = datetime.strptime(config_field(root, "date"), "%B %d, %Y").strftime("%Y.%m.%d")
+    except (KeyError, ValueError):
+        dated = None
+    if dated != version:
+        out.append(f"config.yaml paper.date must be VERSION's date written as Month D, YYYY; VERSION says {version!r}")
+    cff_version = cff_field(root, "version")
+    if cff_version is not None and cff_version != version:
+        out.append(f"CITATION.cff says version {cff_version!r}; VERSION says {version!r}")
+    cff_doi, doi = cff_field(root, "doi"), config_field(root, "doi")
+    if cff_doi is not None and cff_doi != doi:
+        out.append(f"CITATION.cff gives DOI {cff_doi!r}; config.yaml gives {doi!r}")
+    return out
+
+
+DOI = re.compile(r"^10\.\d{4,9}/\S+$")
+GITHUB = re.compile(r"^https://github\.com/([\w.-]+/[\w.-]+)$")
+
+
+def release_problems(root: Path) -> list[str]:
+    """What a published archive needs beyond a passing check: a DOI, the public repository, a
+    license and a changelog entry for this version. An unreleased tree fails only this profile."""
+    out = []
+    log, version = changelog(root), (root / "VERSION").read_text(encoding="utf-8").strip()
+    if not log.is_file():
+        out.append(f"no changelog at {log.relative_to(root)}")
+    elif not re.search(rf"^## {re.escape(version)}\s*$", log.read_text(encoding="utf-8"), re.M):
+        out.append(f"{log.relative_to(root)} has no entry headed ## {version}")
+    doi, url, slug = (config_field(root, k) for k in ("doi", "repository_url", "github_repository"))
+    if not DOI.match(doi):
+        out.append(f"config.yaml publication.doi is {doi!r}, not a DOI")
+    m = GITHUB.match(url)
+    if not m:
+        out.append(f"config.yaml publication.repository_url is {url!r}, not a GitHub repository address")
+    elif slug != m.group(1):
+        out.append(f"config.yaml publication.github_repository is {slug!r}; repository_url names {m.group(1)!r}")
+    if not (root / "LICENSE").is_file():
+        out.append("no LICENSE for the code")
+    content = f"LICENSE-{config_field(root, 'license')}.md"
+    if not (root / content).is_file():
+        out.append(f"no {content} for the report's text, figures and data")
+    if cff_field(root, "doi") != doi:
+        out.append("CITATION.cff does not give the report's DOI")
+    return out
+
+
+# ---- the stamp -----------------------------------------------------------------------------
+
+
+def _sha(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def source_files(root: Path) -> list[Path]:
+    files = {p for g in SOURCE_GLOBS for p in root.glob(g) if p.is_file() and "__pycache__" not in p.parts}
+    files.update(root / f for f in SOURCE_FILES)
+    return sorted(files)
+
+
+def sources_digest(root: Path) -> str:
+    h = hashlib.sha256()
+    for path in source_files(root):
+        h.update(path.relative_to(root).as_posix().encode() + b"\0" + _sha(path).encode() + b"\n")
+    return h.hexdigest()
+
+
+def stamp(root: Path, template_commit: str) -> dict[str, Any]:
+    record = {"pdf": _sha(root / PDF), "sources": sources_digest(root), "template_commit": template_commit}
+    (root / STAMP).write_text(json.dumps(record, indent=2) + "\n", encoding="utf-8")
+    return record
+
+
+def check_stamp(root: Path) -> list[str]:
+    if not (root / STAMP).is_file() or not (root / PDF).is_file():
+        return [f"no rendered PDF and stamp at {PDF} and {STAMP}; run scripts/report/build.py"]
+    record = json.loads((root / STAMP).read_text(encoding="utf-8"))
+    out = []
+    if record.get("pdf") != _sha(root / PDF):
+        out.append(f"{PDF} is not the PDF the stamp records")
+    if record.get("sources") != sources_digest(root):
+        out.append(f"{PDF} is older than its sources; rerun scripts/report/build.py")
+    return out
+
+
+def check(root: Path, *, rendered: bool = True) -> list[str]:
+    out = scan(root) + unknown_tokens(root) + config_version(root)
+    if rendered:
+        out += check_stamp(root)
+    return out
+
+
+def main(argv: list[str] | None = None) -> int:
+    import argparse
+    import sys
+
+    p = argparse.ArgumentParser(prog="icoop manuscript", description=__doc__.splitlines()[0])
+    p.add_argument("--root", default=str(Path(__file__).resolve().parents[2]))
+    g = p.add_mutually_exclusive_group(required=True)
+    g.add_argument("--tokens", action="store_true", help="print the token map as JSON")
+    g.add_argument("--check", action="store_true", help="scan, tokens, version and the PDF stamp")
+    g.add_argument("--check-sources", action="store_true", help="as --check, without the PDF stamp")
+    g.add_argument("--stamp", metavar="TEMPLATE_COMMIT", help="record the PDF and source digests")
+    p.add_argument("--release", action="store_true",
+                   help="with --check: also require the DOI, the public repository and a LICENSE")
+    a = p.parse_args(argv)
+    if a.release and not a.check:
+        p.error("--release goes with --check")
+    root = Path(a.root).resolve()
+    if a.tokens:
+        print(json.dumps(tokens(root), indent=2, ensure_ascii=False))
+        return 0
+    if a.stamp:
+        print(json.dumps(stamp(root, a.stamp), indent=2))
+        return 0
+    failures = check(root, rendered=a.check) + (release_problems(root) if a.release else [])
+    for f in failures:
+        print(f"FAIL  {f}", file=sys.stderr)
+    if not failures:
+        print(f"manuscript: {len(sections(root))} sections, no typed digits, every token known"
+              + (", PDF current" if a.check else "") + (", release metadata complete" if a.release else ""))
+    return 1 if failures else 0

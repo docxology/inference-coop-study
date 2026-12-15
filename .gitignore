@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.DS_Store
+# The archive tracks its PDF and the stamp that binds it to its sources; everything else
+# under output/ is rebuilt by scripts/report/build.py.
+output/*
+!output/pdf/
+output/pdf/*
+!output/pdf/inference-coop-study.pdf
+!output/pdf/inference-coop-study.json
