@@ -13,6 +13,7 @@ open-weight models on green, enclave and marketplace routes.
 - **DOI:** [10.5281/zenodo.25219740](https://doi.org/10.5281/zenodo.25219740)
 - **Source:** <https://github.com/docxology/inference-coop-study>
 - **How to cite:** [CITATION.cff](CITATION.cff)
+- **Documentation:** [Study data, local commands and manuscript build](docs/README.md)
 
 ## What it finds
 
