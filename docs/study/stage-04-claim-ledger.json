@@ -1,0 +1,62 @@
+{
+  "claims": [
+    {
+      "claim_id": "def:lead",
+      "kind": "citation",
+      "value": "def:lead",
+      "artifact_path": "docs/manuscript/03_method.md",
+      "source": "docs/manuscript/03_method.md:202 declares a local formalism label"
+    },
+    {
+      "claim_id": "def:noise",
+      "kind": "citation",
+      "value": "def:noise",
+      "artifact_path": "docs/manuscript/03_method.md",
+      "source": "docs/manuscript/03_method.md:170 declares a local formalism label"
+    },
+    {
+      "claim_id": "def:reasoning",
+      "kind": "citation",
+      "value": "def:reasoning",
+      "artifact_path": "docs/manuscript/03_method.md",
+      "source": "docs/manuscript/03_method.md:127 declares a local formalism label"
+    },
+    {
+      "claim_id": "def:round-range",
+      "kind": "citation",
+      "value": "def:round-range",
+      "artifact_path": "docs/manuscript/03_method.md",
+      "source": "docs/manuscript/03_method.md:158 declares a local formalism label"
+    },
+    {
+      "claim_id": "glm-model-name-token",
+      "kind": "number",
+      "value": "5.3",
+      "artifact_path": "docs/study/data/facts.json",
+      "source": "design.routes[].set records the GLM 5.3 Flash model name for the archived routes",
+      "manuscript_occurrences": [
+        {
+          "path": "docs/manuscript/04_results.md",
+          "line_sha256": "043094079e7212042cbca11429039d8a864ff0a29ca631d4475a590c8731336a"
+        },
+        {
+          "path": "docs/manuscript/05_pilot.md",
+          "line_sha256": "6a64e0873a9a94ef6025cfe9121b55ebcf1636e51f5a4c1e188d6711a5ba3a65"
+        }
+      ]
+    },
+    {
+      "claim_id": "noise-band-reciprocal-exponent",
+      "kind": "number",
+      "value": "-1",
+      "artifact_path": "docs/manuscript/03_method.md",
+      "source": "Equation eq:noise uses exponent -1 to denote the inverse of theta",
+      "manuscript_occurrences": [
+        {
+          "path": "docs/manuscript/03_method.md",
+          "line_sha256": "f9c9ef3b9dbcba5f2e36e3dd5f448bb22ce635a1657298dc84d974c978a1ced3"
+        }
+      ]
+    }
+  ]
+}
