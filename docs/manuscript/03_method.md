@@ -96,6 +96,34 @@ m_k = \frac{\Delta K_k}{\sum_{i \in C_k} c_i} .
 $$ {#eq:meter}
 :::
 
+## Serving provider and endpoint attribution {#sec:attribution}
+
+OpenRouter reports which provider served a request. A chat completion response carries a
+top-level `provider` field where present, and the `X-Generation-Id` response header gives
+the generation id, which `GET /api/v1/generation` resolves to a record whose
+`provider_name` is the provider that served the request. That record also carries
+`provider_responses`, one entry per attempt, with fallback attempts, status, endpoint id,
+served model slug, latency and service tier, as well as the model served, token counts,
+total cost, cache discount and generation time [@openrouter-generation]. Sending
+`X-OpenRouter-Metadata: enabled` on a request adds an `openrouter_metadata` object to a
+successful response with the selected provider, every endpoint available for the request
+and which was selected, the attempt number and any fallback attempts, strategy, region,
+generation time and pipeline stages; on a streaming response it arrives on the final
+chunk before completion, and cache hits carry none [@openrouter-router-metadata]. The
+model endpoint listing, `GET /api/v1/models/{author}/{slug}/endpoints`, gives each
+endpoint's provider, tag, list price, cache-read price, quantization, service tier and
+status [@openrouter-routing]. OpenRouter also lets a request restrict routing by provider
+or quantization, through `provider.only`, `provider.order`, `provider.allow_fallbacks`
+and `provider.quantizations` [@openrouter-routing].
+
+The December study harness did not save any of these fields, so the archived run cannot
+attribute calls to endpoints; every OpenRouter figure here is a route-level figure for
+OpenRouter's default routing. Runs that save a generation id or generation record can
+use the archive's offline `attribution` command ([@sec:reproduction]), which reads
+exported generation records and an endpoint snapshot and reports each provider's call
+share, cost share, fallback attempts, quantization mix, and what each call paid against
+its serving endpoint's list price.
+
 ## Comparisons {#sec:comparisons}
 
 A comparison sets route B against route A for the same model and divides B by A, so a
@@ -216,5 +244,7 @@ $$ {#eq:lead}
 where $\theta_x$ is one for cost and $\theta$ ([@def:noise]) for model and first-token
 time. On score, B leads when $\Delta > 0$ and every $\Delta_k > 0$ ([@eq:score]), A leads
 when both are below zero, and otherwise neither does. A comparison with fewer than two
-rounds has no lead.
+rounds has no lead. For cost the threshold $\theta_x$ is one; using the time noise band
+for cost as well changes {{COST_BAND_CHANGED_LEADS}} cost leads among the
+co-op-against-OpenRouter comparisons.
 :::

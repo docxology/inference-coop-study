@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import math
 import re
 from datetime import datetime
 from pathlib import Path
@@ -78,6 +79,11 @@ def slug(text: str) -> str:
 
 def x(v: float | None) -> str:
     return "—" if v is None else f"{v:.2f}×"
+
+
+def x3(v: float | None) -> str:
+    """Three decimals for a ratio that sits at or just below parity."""
+    return "—" if v is None else f"{v:.3f}×"
 
 
 def rng(s: dict[str, Any] | None) -> str:
@@ -322,6 +328,16 @@ def tokens(root: Path) -> dict[str, str]:
     counts = coop_cost_counts(f)
     out.update({"COOP_VS_OR": num(counts["total"]), "COOP_DEARER": num(counts["dearer"]),
                 "COOP_DEARER_EVERY_ROUND": num(counts["every_round"])})
+    same_per_out = sum(1 for c in against if (c["cost_ratio"] > 1) == (c["cost_per_out_ratio"] > 1))
+
+    def cost_lead_at(c: dict[str, Any], theta: float) -> str | None:
+        ratio, rounds = c.get("cost_ratio"), c.get("cost_rounds")
+        if ratio is None or not rounds or rounds["n"] < 2:
+            return None
+        return "A" if ratio > theta and rounds["min"] > 1 else "B" if ratio < 1 / theta and rounds["max"] < 1 else None
+
+    cost_band_changed = sum(1 for c in against if cost_lead_at(c, 1.0) != cost_lead_at(c, f["noise_ratio"]))
+    out.update({"PER_OUT_SAME_AGAINST": num(same_per_out), "COST_BAND_CHANGED_LEADS": num(cost_band_changed)})
     # Which route leads on each measure (definition `def:lead`), counted over the same comparisons.
     leads = coop_lead_counts(f)
     for measure, key in (("cost", "COST"), ("time", "TIME"), ("ttft", "TTFT"), ("score", "SCORE")):
@@ -424,6 +440,7 @@ def tokens(root: Path) -> dict[str, str]:
 
     out.update(tables(f, routes))
     out.update(task_cost_table(root, f, routes))
+    out.update(sensitivity_tokens(root, f))
     out.update(list_price_tokens(f))
     out.update(pilot_tokens(root))
     return dict(sorted(out.items()))
@@ -463,24 +480,87 @@ def task_cost_table(root: Path, f: dict[str, Any], routes: list[dict[str, Any]])
     return out
 
 
+def sensitivity_tokens(root: Path, f: dict[str, Any]) -> dict[str, str]:
+    """Task-level sensitivity from comparisons.csv: leave-one-task-out cost ratios for the one
+    non-thin co-op-against-OpenRouter comparison inside the noise band around parity, and the
+    task-level score ties across all non-thin comparisons of that set."""
+    import csv
+    with (root / DATA / "comparisons.csv").open(encoding="utf-8", newline="") as fh:
+        cells = {(r["a"], r["b"], r["task"]): r for r in csv.DictReader(fh)}
+    band = f["noise_ratio"]
+    non_thin = [c for c in coop_against_openrouter(f) if not c["thin"]]
+    near = [c for c in non_thin if 1 / band <= c["cost_ratio"] <= band]
+    if len(near) != 1:
+        raise ValueError(f"sensitivity text expects one non-thin co-op-against-OpenRouter cost ratio inside "
+                         f"the noise band; facts have {len(near)}")
+    c = near[0]
+    ratios = [float(cells[(c["a"], c["b"], t)]["cost_ratio"]) for t in c["tasks_used"]]
+    geomean = lambda xs: math.exp(sum(math.log(v) for v in xs) / len(xs))  # noqa: E731
+    loo = [geomean(ratios[:i] + ratios[i + 1:]) for i in range(len(ratios))] if len(ratios) > 1 else ratios
+    task_ids = [t["id"] for t in f["design"]["tasks"]]
+    pairs = ties = 0
+    largest = 0.0
+    for c_ in non_thin:
+        for t in task_ids:
+            row = cells[(c_["a"], c_["b"], t)]
+            a, b = float(row["score_a"]), float(row["score_b"])
+            pairs += 1
+            if abs(b - a) < 1e-9:
+                ties += 1
+            else:
+                largest = max(largest, abs(b - a))
+    return {
+        "NEAR_PARITY_MODEL": c["label"],
+        "NEAR_PARITY_COST": x(c["cost_ratio"]),
+        "NEAR_PARITY_ABOVE": num(sum(1 for v in ratios if v > 1)),
+        "NEAR_PARITY_USED": num(len(ratios)),
+        "NEAR_PARITY_LOO_MIN": x3(min(loo)),
+        "NEAR_PARITY_LOO_MAX": x3(max(loo)),
+        "SCORE_COMPARISONS": num(len(non_thin)),
+        "SCORE_TASK_PAIRS": num(pairs),
+        "SCORE_TASK_TIES": num(ties),
+        "SCORE_MAX_TASK_DIFF": f"{largest:.2f}",
+    }
+
+
 def list_price_tokens(f: dict[str, Any]) -> dict[str, str]:
     """Over every co-op-against-OpenRouter comparison: in how many the co-op route's listed input and
-    output prices are above the OpenRouter route's headline prices."""
+    output prices are above the OpenRouter route's headline prices. Also endpoint dispersion on
+    OpenRouter routes and the paid-versus-list anchor of single-endpoint routes."""
     price = {r["model"]: r for r in f["prices"]["rows"] if r.get("in") is not None}
     routes = {r["model"]: r for r in f["design"]["routes"]}
     pairs = [(price[c["b"]], price[c["a"]]) for c in f["comparisons"]
              if routes[c["b"]]["side"] == "co-op" and routes[c["a"]]["side"] == "openrouter"
              and c["a"] in price and c["b"] in price]
-    # OpenRouter routes served by more than one endpoint: where the median endpoint's input price
-    # sits against the headline.
+    # OpenRouter routes served by more than one endpoint: where the median endpoint's input and
+    # output prices sit against the headline, and where the median call's payment sits.
     multi = [r for r in price.values() if r["side"] == "openrouter" and (r.get("endpoints") or 0) > 1
-             and r.get("median_in") is not None]
+             and r.get("median_in") is not None and r.get("median_out") is not None]
+    paid = f["paid_vs_list"]
+    single = [r for r in price.values() if r["side"] == "openrouter" and r.get("endpoints") == 1]
+    tolerance = f["design"]["paid_tolerance"]
+    single_at_list = [r for r in single if r["model"] in paid and paid[r["model"]]["below"] == 0
+                      and paid[r["model"]]["above"] == 0
+                      and abs(paid[r["model"]]["median"] - 1) <= tolerance]
+    in_mult = [r["median_in"] / r["in"] for r in multi]
+    out_mult = [r["median_out"] / r["out"] for r in multi]
+    paid_below_median = sum(
+        1 for r in multi if r["model"] in paid
+        and paid[r["model"]]["median"] < r["median_in"] / r["in"]
+        and paid[r["model"]]["median"] < r["median_out"] / r["out"])
     return {"LIST_PAIRS": num(len(pairs)),
             "LIST_ABOVE_IN": num(sum(1 for b, a in pairs if b["in"] > a["in"])),
             "LIST_ABOVE_OUT": num(sum(1 for b, a in pairs if b["out"] > a["out"])),
             "OR_MULTI_ROUTES": num(len(multi)),
             "OR_MEDIAN_ABOVE_IN": num(sum(1 for r in multi if r["median_in"] > r["in"])),
-            "OR_MEDIAN_BELOW_IN": num(sum(1 for r in multi if r["median_in"] < r["in"]))}
+            "OR_MEDIAN_BELOW_IN": num(sum(1 for r in multi if r["median_in"] < r["in"])),
+            "OR_MEDIAN_IN_MULT_MIN": x(min(in_mult)) if in_mult else "—",
+            "OR_MEDIAN_IN_MULT_MAX": x(max(in_mult)) if in_mult else "—",
+            "OR_MEDIAN_OUT_MULT_MIN": x(min(out_mult)) if out_mult else "—",
+            "OR_MEDIAN_OUT_MULT_MAX": x(max(out_mult)) if out_mult else "—",
+            "OR_PAID_BELOW_MEDIAN": num(paid_below_median),
+            "OR_SINGLE_ENDPOINT_ROUTES": num(len(single)),
+            "OR_SINGLE_ENDPOINT_AT_LIST": num(len(single_at_list))}
 
 
 def pilot_route(model: str) -> str:

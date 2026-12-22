@@ -236,6 +236,18 @@ class TestFacts(unittest.TestCase):
             self.assertAlmostEqual(g["cost_min"], min(c["cost_ratio"] for c in used), places=5)
             self.assertAlmostEqual(g["cost_max"], max(c["cost_ratio"] for c in used), places=5)
 
+    def test_sensitivity_and_attribution_limits_read_from_the_aggregates(self) -> None:
+        tokens = self.tokens
+        self.assertEqual(tokens["PER_OUT_SAME_AGAINST"], tokens["COOP_VS_OR"])
+        self.assertEqual(tokens["COST_BAND_CHANGED_LEADS"], "0")
+        self.assertEqual(tokens["OR_SINGLE_ENDPOINT_AT_LIST"], tokens["OR_SINGLE_ENDPOINT_ROUTES"])
+        self.assertLess(float(tokens["NEAR_PARITY_LOO_MIN"].rstrip("×")),
+                        float(tokens["NEAR_PARITY_COST"].rstrip("×")))
+        self.assertGreater(float(tokens["NEAR_PARITY_LOO_MAX"].rstrip("×")),
+                           float(tokens["NEAR_PARITY_COST"].rstrip("×")))
+        self.assertLessEqual(int(tokens["SCORE_TASK_TIES"]), int(tokens["SCORE_TASK_PAIRS"]))
+        self.assertLessEqual(int(tokens["OR_PAID_BELOW_MEDIAN"]), int(tokens["OR_MULTI_ROUTES"]))
+
     def test_every_group_has_a_token_slug(self) -> None:
         groups = {c["group"] for c in self.facts["comparisons"]}
         self.assertEqual(groups, set(manuscript.GROUP_SLUG))
