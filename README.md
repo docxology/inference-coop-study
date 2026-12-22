@@ -31,7 +31,7 @@ The report's abstract, with its numbers drawn from the aggregates in `docs/study
 |---|---|
 | `docs/manuscript/` | The report's sections, references, figure alt text and render configuration |
 | `docs/study/data/` | The aggregates every number, table and figure is drawn from |
-| `src/icoop/` | The study's design and the code that turns the aggregates into the text's numbers and tables |
+| `src/icoop/` | The study's design and the code that turns the aggregates into the text's numbers and tables, plus the offline attribution reader for OpenRouter generation records |
 | `scripts/report/` | The build: figures, token hydration, the render and its check |
 | `tests/` | Tests of that code: tokens, the typed-number scan, cross-references, the leak check |
 | `output/pdf/` | The rendered PDF and the stamp that binds it to its sources |
@@ -40,7 +40,10 @@ The report's abstract, with its numbers drawn from the aggregates in `docs/study
 ## What is not here
 
 The harness that made the calls is not part of this archive, nor are the run's receipts.
-The receipts hold the models' answers, and the report quotes none of them.
+The receipts hold the models' answers, and the report quotes none of them. The archived
+harness did not save OpenRouter's serving-provider metadata, so the archived calls cannot
+be attributed to endpoints; `bin/icoop attribution` reads exported generation records and
+an endpoint snapshot for a later run ([the command reference](docs/api/README.md#attribution-command)).
 
 ## Check and rebuild
 
