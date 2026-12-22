@@ -7,9 +7,17 @@
 - **Same name, same weights?** Each comparison names one open-weight model on both
   routes, but the study did not test that both routes served the same weights; hosted
   APIs do not always serve the weights a model name implies [@gao2025model].
-- **Unseen endpoints.** OpenRouter picks the endpoint for each call, and the harness does
-  not report which one served it. OpenRouter's endpoints for these models differ in price
-  and numeric precision; the co-op does not publish its upstreams' precision.
+- **Unseen endpoints in the archived run.** OpenRouter reports the provider that served
+  each request, through the generation record's `provider_name` and `provider_responses`
+  and the opt-in `openrouter_metadata` field, and its endpoint listing gives each
+  endpoint's price and quantization [@openrouter-generation; @openrouter-router-metadata;
+  @openrouter-routing]. The study harness did not save these fields, so the archived run
+  cannot say which endpoint served any call, cannot separate a route's mean price into
+  endpoint mix and marketplace markup, and cannot check that the endpoint's numeric
+  precision matched the co-op's. OpenRouter's endpoints for these models differ in price
+  and numeric precision; the co-op does not publish its upstreams' precision. A later
+  run that records the generation id, generation record, router metadata and endpoint
+  snapshot can make those checks (@sec:attribution).
 - **Cached input.** The per-call session id did not stop every provider from serving
   cached input. Outside the multi-turn exploration task, which reads its own earlier
   turns from cache by design, {{CACHED_SINGLE}} of {{SINGLE_CALLS}} successful calls
@@ -24,6 +32,12 @@
 - **Small samples.** Each cell has {{CELL_MIN}} to {{CELL_MAX}} successful calls, from
   one host over a few hours. Time ratios within {{NOISE_RATIO}} of parity are read as
   noise unless they repeat across tasks.
+- **Uncertainty and multiplicity.** Each comparison is a descriptive ratio over medians
+  from cells of that size; round ranges show stability across rounds and are not
+  confidence intervals. A lead is a consistency rule, not a hypothesis test, and no
+  multiplicity correction is applied across the {{COMPARISONS}} comparisons and their
+  measures. Differences near parity, such as the {{NEAR_PARITY_MODEL}} green comparison
+  ({{NEAR_PARITY_COST}}), should be read with the task sensitivity in @sec:cost.
 - **Mechanical grading.** The graders check format and answers; they do not judge prose.
   The summary excerpt ends before the parser class it is asked about, so only its class
   list is graded, and a model that stops to ask for the rest of the module scores zero

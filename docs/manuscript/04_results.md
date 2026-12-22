@@ -23,13 +23,19 @@ Every comparison appears in [@fig:tradeoff], which sets its cost ratio against i
 ratio, and in [@tbl:cost]. Each is an overall ratio ([@eq:overall]) with its round range
 ([@eq:round]). The co-op route cost more per call
 than the OpenRouter route it was set against in {{COOP_DEARER}} of {{COOP_VS_OR}}
-comparisons. Against OpenRouter's ordinary route, the co-op's green routes cost
+comparisons, and in {{COOP_DEARER_EVERY_ROUND}} it cost more in every round. Against
+OpenRouter's ordinary route, the co-op's green routes cost
 {{GREEN_OR_COST_MIN}} ({{GREEN_OR_COST_MIN_MODEL}}) to {{GREEN_OR_COST_MAX}}
 ({{GREEN_OR_COST_MAX_MODEL}}) as much, and its enclave routes {{TEE_OR_COST_MIN}}
 ({{TEE_OR_COST_MIN_MODEL}}) to {{TEE_OR_COST_MAX}} ({{TEE_OR_COST_MAX_MODEL}}). Cost
-per output token, which removes differences in how much each route wrote, points the
-same way. The round-by-round ranges are wide. OpenRouter's price per token moves with
-the endpoint that serves each call (@sec:paid); the co-op's does not.
+per output token, which divides a call's total cost by the output tokens it wrote,
+points the same way in {{PER_OUT_SAME_AGAINST}} of these {{COOP_VS_OR}} comparisons.
+Among them, the only non-thin ratio inside the noise band around parity is
+{{NEAR_PARITY_MODEL}} on the co-op green route ({{NEAR_PARITY_COST}}):
+{{NEAR_PARITY_ABOVE}} of its {{NEAR_PARITY_USED}} task ratios lie above parity, and
+leaving out any one task moves the ratio from {{NEAR_PARITY_LOO_MIN}} to
+{{NEAR_PARITY_LOO_MAX}}. The round-by-round ranges are wide. OpenRouter's price per token
+moves with the endpoint that serves each call (@sec:paid); the co-op's does not.
 
 ![Cost per call against model time, route B divided by route A, one panel per comparison group, on logarithmic axes with lines at parity; each panel's corners name how its route B fared against route A. Each marker is a comparison's overall ratios, colored by the provider of route B and drawn as a diamond when B is an enclave route; bars span the ratios taken round by round. The shaded band is the noise band on time. The thin comparison is hollow.](../../output/figures/fig_tradeoff.png){#fig:tradeoff width=100%}
 
@@ -78,7 +84,10 @@ green route's model time.
 
 ## Scores {#sec:scores}
 
-Mean scores barely moved between routes ([@tbl:scores]). Across each group, the mean
+Mean scores barely moved between routes ([@tbl:scores]). Across the task-level means of
+the {{SCORE_COMPARISONS}} non-thin comparisons of a co-op route with an OpenRouter
+route, {{SCORE_TASK_TIES}} of {{SCORE_TASK_PAIRS}} task pairs tie exactly, and the
+largest difference on any task is {{SCORE_MAX_TASK_DIFF}}. Across each group, the mean
 difference, B minus A, was {{GREEN_OR_SCORE_DIFF}} for co-op green against OpenRouter,
 {{TEE_OR_SCORE_DIFF}} for co-op TEE against OpenRouter, {{TEE_ORTEE_SCORE_DIFF}} for
 the two enclave routes, {{COOP_TEE_GREEN_SCORE_DIFF}} inside the co-op and
@@ -122,8 +131,18 @@ OpenRouter's headline price is not what a call pays. Per route, the median call 
 from {{OR_PAID_MIN}} ({{OR_PAID_MIN_ROUTE}}) to {{OR_PAID_MAX}} ({{OR_PAID_MAX_ROUTE}})
 of the listed price. The two DeepSeek ids show the spread: the plain id lists a lower
 price than the dated snapshot ([@tbl:prices]), yet its calls paid above that price,
-while the snapshot's calls paid below theirs. Each `:tee` route has one endpoint, and its calls
-paid the listed price. The harness does not report which endpoint served a call.
+while the snapshot's calls paid below theirs. Of the {{OR_MULTI_ROUTES}} OpenRouter
+routes served by more than one endpoint, the median endpoint's list price ranges from
+{{OR_MEDIAN_IN_MULT_MIN}} to {{OR_MEDIAN_IN_MULT_MAX}} of the headline for input and
+from {{OR_MEDIAN_OUT_MULT_MIN}} to {{OR_MEDIAN_OUT_MULT_MAX}} for output; on
+{{OR_PAID_BELOW_MEDIAN}} of those routes the median call paid a smaller multiple of the
+headline than the median endpoint charged for both input and output tokens. All
+{{OR_SINGLE_ENDPOINT_ROUTES}} OpenRouter routes with one endpoint (the three `:tee`
+routes and Qwen3.5 122B) paid the listed price on every call compared. OpenRouter's
+generation record names the provider that served each call and the endpoint listing
+gives each endpoint's price, but the study harness did not save those records, so the
+archived run cannot separate which endpoint served a call from what that endpoint
+charged; @sec:attribution and @sec:limits describe the record a later run needs.
 
 {{TABLE_PAID}}
 

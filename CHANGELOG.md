@@ -11,3 +11,10 @@ The first release: the report on the study run of 2026-12-14 and its pilot of
 them into its text, tables and figures, the tests of that code, and the build that
 renders the PDF through the docxology research template. Its DOI was reserved for this
 version.
+
+Revised 2026-12-22: corrected the endpoint limitation to state that OpenRouter reports
+the serving provider through its generation record, the `X-Generation-Id` header and
+opt-in router metadata; added the serving-provider attribution method, the offline
+`attribution` command and its tests; added endpoint price dispersion, single-endpoint
+paid-versus-list anchors, task-level score ties and leave-one-task-out sensitivity for
+the near-parity co-op green comparison; and added uncertainty and multiplicity limits.

@@ -11,6 +11,11 @@ models and picks among them per request [@openrouter-routing]. Measurements of h
 open-weight APIs elsewhere find that providers serving the same model differ more in
 speed than in listed price [@li2026sameservice]. Upstream prices, scale, margin and
 currency could each contribute to the gap; this study does not separate them.
+OpenRouter's generation record names the provider that served each call and its endpoint
+listing carries each endpoint's price and quantization [@openrouter-generation;
+@openrouter-router-metadata]; a later run that saves those records can measure how much
+of the route-level gap is endpoint mix, and how much is the price of the route itself.
+This archive's harness did not save them (@sec:limits).
 
 **Time.** On the green routes, model time ranged from {{GREEN_OR_TIME_MIN}} to
 {{GREEN_OR_TIME_MAX}} of OpenRouter's, and the first token came later. The higher price

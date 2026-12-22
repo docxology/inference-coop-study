@@ -5,17 +5,22 @@ import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.realpath(__file__)), "..", "src"))
 
-# The report's command needs only its own module, so a copy that carries the report alone runs it too.
+# The report's commands need only their own modules, so a copy that carries the report alone runs them too.
 if sys.argv[1:2] == ["manuscript"]:
     from icoop import manuscript  # noqa: E402
 
     sys.exit(manuscript.main(sys.argv[2:]))
+
+if sys.argv[1:2] == ["attribution"]:
+    from icoop import attribution  # noqa: E402
+
+    sys.exit(attribution.main(sys.argv[2:]))
 
 try:
     from icoop.cli import main  # noqa: E402
 except ModuleNotFoundError as missing:
     if missing.name != "icoop.cli":
         raise
-    sys.exit("this copy carries the report alone; its command is: bin/icoop manuscript --help")
+    sys.exit("this copy carries the report alone; its commands are: bin/icoop manuscript --help, bin/icoop attribution --help")
 
 sys.exit(main())
