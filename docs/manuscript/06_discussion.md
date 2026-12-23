@@ -13,9 +13,17 @@ speed than in listed price [@li2026sameservice]. Upstream prices, scale, margin 
 currency could each contribute to the gap; this study does not separate them.
 OpenRouter's generation record names the provider that served each call and its endpoint
 listing carries each endpoint's price and quantization [@openrouter-generation;
-@openrouter-router-metadata]; a later run that saves those records can measure how much
-of the route-level gap is endpoint mix, and how much is the price of the route itself.
-This archive's harness did not save them (@sec:limits).
+@openrouter-router-metadata]. In this run, the recorded provider and endpoint snapshot
+matched the billed cost to a listed endpoint price on {{OR_PROV_MATCHED}} of
+{{OR_PROV_NONCACHED}} non-cached turns (@sec:providers). The co-op runs each model on
+one named upstream and bills its list price; OpenRouter chooses among endpoints whose
+listed prices for the same tokens span {{OR_PROV_ENDPOINT_MULT_MIN}} to
+{{OR_PROV_ENDPOINT_MULT_MAX}} of the headline (median {{OR_PROV_ENDPOINT_MULT_MEDIAN}}).
+The route-level gap therefore compares one priced route with a marketplace that picks
+an endpoint per call; the spread of paid-versus-headline multiples is endpoint
+selection, not a hidden marketplace fee. Endpoint quantization also differs
+(@sec:providers); the co-op does not publish its upstreams' precision, so this study
+cannot adjust for precision.
 
 **Time.** On the green routes, model time ranged from {{GREEN_OR_TIME_MIN}} to
 {{GREEN_OR_TIME_MAX}} of OpenRouter's, and the first token came later. The higher price
@@ -25,9 +33,10 @@ OpenRouter's first token came sooner in {{LEAD_TTFT_OR}} ([@tbl:leads]).
 
 **Scores.** The graders rarely separated the routes. Of the {{COOP_VS_OR}} comparisons
 with OpenRouter, OpenRouter's route led on mean score in {{LEAD_SCORE_OR}}, the co-op's
-in {{LEAD_SCORE_COOP}}, and neither in {{LEAD_SCORE_NEITHER}}. The lead that held,
-{{LEAD_SCORE_LIST}}, is the comparison whose cost and time ratios rest on a single task
-(@sec:thin), but its score covers every task both routes completed. {{LEAD_SCORE_SENTENCE}}
+in {{LEAD_SCORE_COOP}}, and neither in {{LEAD_SCORE_NEITHER}}. {{LEAD_SCORE_SENTENCE}}
+The largest mean-score gap, {{LARGEST_SCORE_GAP_MODEL}} ({{LARGEST_SCORE_GAP_DIFF}}),
+belongs to a thin comparison (@sec:thin) whose score covers every task both routes
+completed.
 
 **Enclaves.** Choosing the co-op's Tinfoil route over its green route cost
 {{COOP_TEE_GREEN_COST_MIN}} to {{COOP_TEE_GREEN_COST_MAX}} as much, with model time from

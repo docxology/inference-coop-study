@@ -16,17 +16,25 @@ enclave routes cost {{TEE_OR_COST_MIN}} to {{TEE_OR_COST_MAX}} as much across
 {{TEE_OR_N}} models. For DeepSeek V4.1 Flash, the co-op's enclave route cost
 {{TEE_ORTEE_COST_MIN}} as much as OpenRouter's enclave route and took
 {{TEE_ORTEE_TIME_MIN}} of its model time. These ranges leave out the
-{{THIN_COMPARISONS}} comparison ({{THIN_MODEL}}) whose ratios rest on a single task.
-Counting a lead only where one route was better overall and in every round, over all
-{{COOP_VS_OR}} comparisons with a co-op route ({{THIN_MODEL}} included), OpenRouter's route
-led on cost in {{LEAD_COST_OR}} and the co-op's in {{LEAD_COST_COOP}}; OpenRouter's first token came sooner in
-{{LEAD_TTFT_OR}}, and neither led on model time in {{LEAD_TIME_NEITHER}} or on mean score
-in {{LEAD_SCORE_NEITHER}}.
+{{THIN_COMPARISONS}} thin comparisons whose ratios rest on fewer than half the tasks
+both routes completed: {{THIN_MODELS}}. Counting a lead only where one route was
+better overall and in every round, over all {{COOP_VS_OR}} comparisons with a co-op
+route ({{THIN_COOP_MODEL}} included), OpenRouter's route led on cost in
+{{LEAD_COST_OR}} and the co-op's in {{LEAD_COST_COOP}}; OpenRouter's first token came
+sooner in {{LEAD_TTFT_OR}}, and neither led on model time in {{LEAD_TIME_NEITHER}} or
+on mean score in {{LEAD_SCORE_NEITHER}}.
 
-Leaving out {{COOP_PAID_HELD}} held for a private report to the co-op, every co-op call
-that read no cached input was billed at its listed price, and the co-op's meter matched
+{{COOP_PAID_HELD_SENTENCE}} The co-op's meter matched
 the recorded costs to within {{METER_DEVIATION_PCT}} in each segment of the run. On
 OpenRouter, the median call on a route paid from {{OR_PAID_MIN}} to {{OR_PAID_MAX}} of
-the model's headline price. The study measured price, time and scores,
+the model's headline price. Recording each OpenRouter call's serving provider showed
+{{OR_PROV_DISTINCT}} providers across {{OR_PROV_ATTRIBUTED}} of {{OR_PROV_CALLS}}
+successful calls; the billed cost matched a listed endpoint price on
+{{OR_PROV_MATCHED_PCT}} of non-cached turns, and against that serving endpoint's list
+price the median call paid {{OR_PROV_ENDPOINT_MEDIAN}} (range
+{{OR_PROV_ENDPOINT_RANGE}}). OpenRouter calls ran under account settings enforcing zero
+data retention, so its route covers the ZDR-eligible marketplace; {{ZDR_ROUTE_MODEL}}'s
+OpenRouter route was unavailable under those settings. The study measured price, time
+and scores,
 not energy, emissions or enclave attestation, so each gap it reports is a gap in route
 price, not a measured cost of renewable power or of privacy.

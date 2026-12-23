@@ -28,7 +28,9 @@ Calls ran one at a time from one host; benchmark clients that run many requests 
 can inflate the first-token times they measure [@chandrasekar2026bias]. The run had {{ROUNDS}} rounds, and each round
 visited every route and task once, in a shuffled order, so the time of day falls evenly
 across routes. It ran in {{SEGMENTS}} segments on {{RUN_DATE}}, {{SEGMENT_WINDOWS}} UTC,
-and each cell (one route on one task) has {{CELL_MIN}} to {{CELL_MAX}} successful calls.
+and each cell (one route on one task) that completed calls has {{CELL_MIN}} to {{CELL_MAX}}
+successful calls; the unavailable {{ZDR_ROUTE_MODEL}} OpenRouter route has none
+(@sec:attribution).
 Spending caps of {{CAP_COOP}} on the co-op, {{CAP_OR}} on OpenRouter and {{CAP_ROUTE}}
 per route stopped calls before they could pass a cap; a billing refusal from either
 provider would have stopped both, so the two sides kept the same rounds. Calls skipped
@@ -116,13 +118,29 @@ status [@openrouter-routing]. OpenRouter also lets a request restrict routing by
 or quantization, through `provider.only`, `provider.order`, `provider.allow_fallbacks`
 and `provider.quantizations` [@openrouter-routing].
 
-The December study harness did not save any of these fields, so the archived run cannot
-attribute calls to endpoints; every OpenRouter figure here is a route-level figure for
-OpenRouter's default routing. Runs that save a generation id or generation record can
-use the archive's offline `attribution` command ([@sec:reproduction]), which reads
-exported generation records and an endpoint snapshot and reports each provider's call
-share, cost share, fallback attempts, quantization mix, and what each call paid against
-its serving endpoint's list price.
+In this study's run on {{RUN_DATE}}, omp recorded the generation id of every OpenRouter
+assistant turn. A localhost metadata-only proxy forwarded each OpenRouter request,
+added the opt-in `X-OpenRouter-Metadata: enabled` header, streamed the response back
+unchanged, and logged the generation id, selected provider, candidate endpoints,
+router strategy and response usage cost; it logged no prompts, completions or
+credentials. Joining the proxy log to the study records by generation id attributed
+{{OR_PROV_ATTRIBUTED}} of {{OR_PROV_CALLS}} successful OpenRouter calls to
+{{OR_PROV_DISTINCT}} providers; omp's recorded OpenRouter cost differed from the
+proxy's response usage cost on {{OR_PROV_COST_MISMATCHES}} turns. The endpoint listing
+was snapshotted before and after the run, on {{PRICES_READ}}. For each non-cached
+OpenRouter turn, the billed cost was compared with each listed endpoint price for the
+serving provider at that turn's token counts; a turn matched when the closest endpoint
+was within half a percent, which gives the endpoint's quantization and list price. On
+{{OR_PROV_MATCHED}} of {{OR_PROV_NONCACHED}} non-cached turns ({{OR_PROV_MATCHED_PCT}})
+the billed cost matched a listed endpoint price; the remaining {{OR_PROV_UNMATCHED}}
+were unmatched and {{OR_PROV_UNLISTED}} named a provider missing from the listing.
+Across matched turns the closest listed endpoint differed from the billed cost by a
+median of {{OR_PROV_MATCH_ERROR_MEDIAN_PCT}} and at most {{OR_PROV_MATCH_ERROR_MAX_PCT}}.
+OpenRouter calls ran under account privacy settings that enforce zero data retention
+(ZDR), so its router considered only ZDR-eligible endpoints; {{ZDR_ROUTE_MODEL}}'s
+OpenRouter route completed no calls, so its comparison carries no ratios. The archive's
+offline `attribution` command generalizes
+the same normalization for exported generation records.
 
 ## Comparisons {#sec:comparisons}
 
@@ -248,3 +266,11 @@ rounds has no lead. For cost the threshold $\theta_x$ is one; using the time noi
 for cost as well changes {{COST_BAND_CHANGED_LEADS}} cost leads among the
 co-op-against-OpenRouter comparisons.
 :::
+
+Uncertainty is estimated with a nonparametric bootstrap over rounds [@efron1993bootstrap].
+Each of {{BOOTSTRAP_REPS}} replicates draws the run's {{ROUNDS}} rounds with replacement,
+recomputes each task's median and the overall ratio, and recomputes the mean score
+difference, taking the {{BOOTSTRAP_LOW_PCT}} and {{BOOTSTRAP_HIGH_PCT}} percentiles as a
+{{BOOTSTRAP_LEVEL}} interval (seed {{BOOTSTRAP_SEED}}). This interval reflects
+round-to-round variation under this run's schedule, not task-sampling uncertainty, and is
+reported beside the round range.

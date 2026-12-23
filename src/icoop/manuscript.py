@@ -59,7 +59,8 @@ UPSTREAM = {"greenpt": "GreenPT", "regolo": "Regolo", "tinfoil": "Tinfoil"}
 # other key, so material kept out of the report cannot reach it, and a public copy of the data
 # needs only these (`report_facts`).
 REPORT_FACTS = ("generated", "design", "run", "prices", "comparisons", "groups", "noise_ratio", "baskets",
-                "paid_vs_list", "paid_calls", "paid_held", "cached", "reasoned", "windows", "sourced")
+                "paid_vs_list", "paid_calls", "paid_held", "cached", "reasoned", "windows", "sourced", "providers",
+                "bootstrap")
 
 
 def report_facts(full: dict[str, Any]) -> dict[str, Any]:
@@ -92,6 +93,22 @@ def rng(s: dict[str, Any] | None) -> str:
 
 def usd(v: float | None, places: int = 2) -> str:
     return "—" if v is None else f"${v:,.{places}f}"
+
+
+def pct(v: float | None) -> str:
+    return "—" if v is None else f"{v * 100:.1f}%"
+
+
+def ci_ratio(ci: dict[str, Any] | None) -> str:
+    if not ci or ci.get("low") is None or ci.get("high") is None:
+        return "—"
+    return f"{ci['low']:.2f}–{ci['high']:.2f}×"
+
+
+def ci_signed(ci: dict[str, Any] | None) -> str:
+    if not ci or ci.get("low") is None or ci.get("high") is None:
+        return "—"
+    return f"{signed(ci['low'])} to {signed(ci['high'])}"
 
 
 def coop_against_openrouter(f: dict[str, Any]) -> list[dict[str, Any]]:
@@ -249,7 +266,8 @@ def tokens(root: Path) -> dict[str, str]:
     meter = run["meter_segments"]
     ratios = [m["meter"] / m["recorded"] for m in meter if m["recorded"]]
     out.update({
-        "CALLS": num(run["calls"]), "CALLS_OK": num(run["ok"]), "CALLS_FAILED": num(run["calls"] - run["ok"]),
+        "CALLS": num(run["calls"]), "CALLS_OK": num(run["ok"]),
+        "CALLS_FAILED": num(sum(x_.get("count", 1) for x_ in run["failures"])),
         "SKIPPED": num(run["skipped"]),
         "ROUNDS": num(run["rounds"]), "CELL_MIN": num(run["cell_min"]), "CELL_MAX": num(run["cell_max"]),
         "ROUTES": num(len(routes)), "SETS": num(len(design["sets"])), "TASKS": num(len(design["tasks"])),
@@ -270,8 +288,9 @@ def tokens(root: Path) -> dict[str, str]:
         "METER_BETWEEN": usd(run["meter_between"], 4), "METER_SPAN": usd(run["meter_span"], 2),
         "OMP_VERSION": (run["omp"] or "—").split("/", 1)[-1], "PYTHON_VERSION": run["python"] or "—",
         "SEED": str(run["seed"]), "SUMMARY_EXCERPT_CHARS": num(run["summary_excerpt_chars"]),
-        "FAIL_DEADLINE": num(sum(1 for x_ in fails if x_["error"] == "deadline exceeded")),
-        "FAIL_IDLE": num(sum(1 for x_ in fails if x_["error"] == "upstream idle timeout")),
+        "FAIL_DEADLINE": num(sum(x.get("count", 1) for x in fails if x.get("error") == "deadline exceeded")),
+        "FAIL_IDLE": num(sum(x.get("count", 1) for x in fails if x.get("error") == "upstream idle timeout")),
+        "FAIL_ZDR": num(sum(x.get("count", 1) for x in fails if x.get("error") == "ZDR policy")),
         "OVERHEAD_COOP_S": f"{run['overhead_s']['co-op']['median']:.2f}",
         "OVERHEAD_OR_S": f"{run['overhead_s']['openrouter']['median']:.2f}",
         "NOISE_RATIO": f"{f['noise_ratio']}×", "NOISE_THETA": f"{f['noise_ratio']}",
@@ -298,15 +317,39 @@ def tokens(root: Path) -> dict[str, str]:
     for c in f["comparisons"]:
         k = f"{GROUP_SLUG[c['group']]}_{slug(c['label'])}"
         out.update({f"{k}_COST": x(c["cost_ratio"]), f"{k}_COST_RANGE": rng(c["cost_rounds"]),
+                    f"{k}_COST_CI": ci_ratio(c.get("cost_ci")),
                     f"{k}_TIME": x(c["model_ratio"]), f"{k}_TIME_RANGE": rng(c["model_rounds"]),
+                    f"{k}_TIME_CI": ci_ratio(c.get("model_ci")),
+                    f"{k}_TTFT_CI": ci_ratio(c.get("ttft_ci")),
+                    f"{k}_SCORE_CI": ci_signed(c.get("score_ci")),
                     f"{k}_WALL": x(c["wall_ratio"]), f"{k}_TTFT": x(c["ttft_ratio"]),
                     f"{k}_PER_OUT": x(c["cost_per_out_ratio"]),
                     f"{k}_SCORE_A": score(c["score_a"]), f"{k}_SCORE_B": score(c["score_b"]),
                     f"{k}_TASKS_USED": num(len(c["tasks_used"])), f"{k}_TASKS_TOTAL": num(c["tasks_total"])})
     out["THIN_COMPARISONS"] = num(sum(1 for c in f["comparisons"] if c["thin"]))
     thin = [c for c in f["comparisons"] if c["thin"]]
+    if thin:
+        out["THIN_MODELS"] = " and ".join(
+            f"{c['label']} ({comparison_label(c, routes).replace(' vs ', ' against ')})" for c in thin)
     if len(thin) == 1:
         out.update({"THIN_MODEL": thin[0]["label"], "THIN_GROUP_SLUG": GROUP_SLUG[thin[0]["group"]]})
+    models_by_route = {r["model"]: r for r in routes}
+    coop_thin = [c for c in thin if models_by_route[c["b"]]["side"] == "co-op"
+                 and models_by_route[c["a"]]["side"] == "openrouter"]
+    inside_thin = [c for c in thin if models_by_route[c["b"]]["side"] == "co-op"
+                   and models_by_route[c["a"]]["side"] == "co-op"]
+    if len(coop_thin) == 1:
+        c = coop_thin[0]
+        out.update({"THIN_COOP_MODEL": c["label"],
+                    "THIN_COOP_TASKS_USED": num(len(c["tasks_used"])),
+                    "THIN_COOP_TASKS_TOTAL": num(c["tasks_total"]),
+                    "THIN_COOP_SCORE_A": score(c["score_a"]), "THIN_COOP_SCORE_B": score(c["score_b"])})
+    if len(inside_thin) == 1:
+        c = inside_thin[0]
+        out.update({"THIN_INSIDE_MODEL": c["label"],
+                    "THIN_INSIDE_TASKS_USED": num(len(c["tasks_used"])),
+                    "THIN_INSIDE_TASKS_TOTAL": num(c["tasks_total"]),
+                    "THIN_INSIDE_SCORE_A": score(c["score_a"]), "THIN_INSIDE_SCORE_B": score(c["score_b"])})
 
     # Per group, over the comparisons that are not thin: which model sits at each end, and the
     # first-token and wall-time ranges.
@@ -388,8 +431,10 @@ def tokens(root: Path) -> dict[str, str]:
     # The failed calls, as a sentence.
     titles = {t["id"]: t["title"] for t in design["tasks"]}
     out["FAILURE_LIST"] = "; ".join(
-        f"{x_['set']} on the {x_['route']} route ({titles.get(x_['task'], x_['task']).lower()}, {x_['error']})"
-        for x_ in run["failures"])
+        f"{x_['set']} on the {x_['route']} route ({len(x_.get('tasks') or [])} "
+        f"task{'s' if len(x_.get('tasks') or []) != 1 else ''}, {x_['error']}, "
+        f"{num(x_.get('count', 1))} call{'s' if x_.get('count', 1) != 1 else ''})"
+        for x_ in fails) or "none"
 
     # -- what calls paid against the listed price
     paid = f["paid_vs_list"]
@@ -397,19 +442,38 @@ def tokens(root: Path) -> dict[str, str]:
     coop_paid = [(r, paid[r["model"]]) for r in routes if r["side"] == "co-op" and r["model"] in paid]
     lo = min(or_paid, key=lambda p: p[1]["median"])
     hi = max(or_paid, key=lambda p: p[1]["median"])
+    held_n = int(f.get("paid_held") or 0)
     out.update({
         "OR_PAID_MIN": x(lo[1]["median"]), "OR_PAID_MIN_ROUTE": f"{lo[0]['set']}, {route_name(lo[0], routes)}",
         "OR_PAID_MAX": x(hi[1]["median"]), "OR_PAID_MAX_ROUTE": f"{hi[0]['set']}, {route_name(hi[0], routes)}",
         "COOP_PAID_AT_LIST": num(sum(1 for _, p in coop_paid if abs(p["median"] - 1) <= design["paid_tolerance"])),
         "COOP_PAID_ROUTES": num(len(coop_paid)),
         "COOP_PAID_CALLS": num(f["paid_calls"]["co-op"]),
-        "COOP_PAID_HELD": count_words(f["paid_held"], "call"),
+        "COOP_PAID_HELD": count_words(held_n, "call"),
+        "COOP_PAID_HELD_EXCLUDE": (
+            "Calls that read cached input are left out, since a cache discount would lower the ratio, and so "
+            f"is {count_words(held_n, 'call')} held for a private report to the co-op ([@sec:limits])."
+            if held_n else
+            "Calls that read cached input are left out, since a cache discount would lower the ratio."),
+        "COOP_PAID_HELD_SENTENCE": (
+            f"Leaving out {count_words(held_n, 'call')} held for a private report to the co-op, every co-op call "
+            "that read no cached input was billed at its listed price."
+            if held_n else
+            "Every co-op call that read no cached input was billed at its listed price."),
+        "COOP_PAID_HELD_LIMIT": (
+            f"One of them concerns {count_words(held_n, 'call')}, which the paid-versus-list comparison "
+            "([@sec:paid]) leaves out."
+            if held_n else
+            "The paid-versus-list comparison ([@sec:paid]) leaves out no held call in this run."),
     })
-    # The report says every co-op call it compares paid list price, and that a held call is left out.
+    # The report says every co-op call it compares paid list price; off-list calls need a held-call note.
     off_list = sum(p["below"] + p["above"] for _, p in coop_paid)
-    if off_list or not f["paid_held"]:
+    if off_list and not held_n:
         raise ValueError(f"04_results.md states that every co-op call compared paid list price and that a held call "
-                         f"is left out; the facts have {off_list} off list and {f['paid_held']} held: revise the text")
+                         f"is left out; the facts have {off_list} off list and 0 held: revise the text")
+    if off_list:
+        raise ValueError(f"04_results.md states that every co-op call compared paid list price; the facts have "
+                         f"{off_list} off list: revise the text")
 
     # -- baskets, per route
     for b in f["baskets"]:
@@ -441,7 +505,9 @@ def tokens(root: Path) -> dict[str, str]:
     out.update(tables(f, routes))
     out.update(task_cost_table(root, f, routes))
     out.update(sensitivity_tokens(root, f))
+    out.update(bootstrap_tokens(f))
     out.update(list_price_tokens(f))
+    out.update(provider_tokens(f))
     out.update(pilot_tokens(root))
     return dict(sorted(out.items()))
 
@@ -490,13 +556,32 @@ def sensitivity_tokens(root: Path, f: dict[str, Any]) -> dict[str, str]:
     band = f["noise_ratio"]
     non_thin = [c for c in coop_against_openrouter(f) if not c["thin"]]
     near = [c for c in non_thin if 1 / band <= c["cost_ratio"] <= band]
-    if len(near) != 1:
-        raise ValueError(f"sensitivity text expects one non-thin co-op-against-OpenRouter cost ratio inside "
-                         f"the noise band; facts have {len(near)}")
-    c = near[0]
-    ratios = [float(cells[(c["a"], c["b"], t)]["cost_ratio"]) for t in c["tasks_used"]]
-    geomean = lambda xs: math.exp(sum(math.log(v) for v in xs) / len(xs))  # noqa: E731
-    loo = [geomean(ratios[:i] + ratios[i + 1:]) for i in range(len(ratios))] if len(ratios) > 1 else ratios
+    by_model = {r["model"]: r for r in f["design"]["routes"]}
+
+    def route_label(c: dict[str, Any]) -> str:
+        arm = by_model.get(c["b"])
+        return route_name(arm, f["design"]["routes"]) if arm else "co-op route"
+
+    ratios: list[float] = []
+    loo: list[float] = []
+    if near:
+        c = near[0]
+        ratios = [float(cells[(c["a"], c["b"], t)]["cost_ratio"]) for t in c["tasks_used"]]
+        geomean = lambda xs: math.exp(sum(math.log(v) for v in xs) / len(xs))  # noqa: E731
+        loo = [geomean(ratios[:i] + ratios[i + 1:]) for i in range(len(ratios))] if len(ratios) > 1 else ratios
+    if len(near) == 1:
+        c = near[0]
+        near_sentence = (f"Among these comparisons, the only non-thin ratio inside the noise band around parity is "
+                         f"{c['label']} on the {route_label(c)} ({x(c['cost_ratio'])}): "
+                         f"{num(sum(1 for v in ratios if v > 1))} of its {num(len(ratios))} task ratios lie above "
+                         f"parity, and leaving out any one task moves the ratio from {x3(min(loo))} to "
+                         f"{x3(max(loo))}.")
+    elif near:
+        parts = "; ".join(f"{c['label']} on the {route_label(c)} ({x(c['cost_ratio'])})" for c in near)
+        near_sentence = (f"Among these comparisons, {num(len(near))} non-thin ratios fall inside the noise band "
+                         f"around parity: {parts}.")
+    else:
+        near_sentence = "Among these comparisons, no non-thin cost ratio falls inside the noise band around parity."
     task_ids = [t["id"] for t in f["design"]["tasks"]]
     pairs = ties = 0
     largest = 0.0
@@ -509,17 +594,23 @@ def sensitivity_tokens(root: Path, f: dict[str, Any]) -> dict[str, str]:
                 ties += 1
             else:
                 largest = max(largest, abs(b - a))
+    scored = [c for c in f["comparisons"] if c["score_a"] is not None and c["score_b"] is not None]
+    gap = max(scored, key=lambda c: abs(c["score_b"] - c["score_a"])) if scored else None
     return {
-        "NEAR_PARITY_MODEL": c["label"],
-        "NEAR_PARITY_COST": x(c["cost_ratio"]),
-        "NEAR_PARITY_ABOVE": num(sum(1 for v in ratios if v > 1)),
-        "NEAR_PARITY_USED": num(len(ratios)),
-        "NEAR_PARITY_LOO_MIN": x3(min(loo)),
-        "NEAR_PARITY_LOO_MAX": x3(max(loo)),
+        "NEAR_PARITY_SENTENCE": near_sentence,
+        "NEAR_PARITY_MODEL": near[0]["label"] if near else "—",
+        "NEAR_PARITY_COST": x(near[0]["cost_ratio"]) if near else "—",
+        "NEAR_PARITY_ABOVE": num(sum(1 for v in ratios if v > 1)) if near else "0",
+        "NEAR_PARITY_USED": num(len(ratios)) if near else "0",
+        "NEAR_PARITY_LOO_MIN": x3(min(loo)) if loo else "—",
+        "NEAR_PARITY_LOO_MAX": x3(max(loo)) if loo else "—",
         "SCORE_COMPARISONS": num(len(non_thin)),
         "SCORE_TASK_PAIRS": num(pairs),
         "SCORE_TASK_TIES": num(ties),
         "SCORE_MAX_TASK_DIFF": f"{largest:.2f}",
+        "LARGEST_SCORE_GAP_MODEL": gap["label"] if gap else "—",
+        "LARGEST_SCORE_GAP_DIFF": signed(gap["score_b"] - gap["score_a"]) if gap else "—",
+        "LARGEST_SCORE_GAP_ABS": f"{abs(gap['score_b'] - gap['score_a']):.2f}" if gap else "—",
     }
 
 
@@ -561,6 +652,183 @@ def list_price_tokens(f: dict[str, Any]) -> dict[str, str]:
             "OR_PAID_BELOW_MEDIAN": num(paid_below_median),
             "OR_SINGLE_ENDPOINT_ROUTES": num(len(single)),
             "OR_SINGLE_ENDPOINT_AT_LIST": num(len(single_at_list))}
+
+
+def bootstrap_tokens(f: dict[str, Any]) -> dict[str, str]:
+    """Summary of the nonparametric bootstrap intervals stored with each comparison."""
+    boot = f.get("bootstrap") or {}
+    against = [c for c in coop_against_openrouter(f) if not c["thin"]]
+    cost = [c.get("cost_ci") for c in against if c.get("cost_ci")]
+    time = [c.get("model_ci") for c in against if c.get("model_ci")]
+    scores = [c.get("score_ci") for c in against if c.get("score_ci")]
+    band = f["noise_ratio"]
+
+    def count_null(ci: dict[str, Any] | None) -> bool:
+        return bool(ci and ci.get("low") is not None and ci.get("low") <= 1 <= ci.get("high"))
+
+    def count_outside_band(ci: dict[str, Any] | None) -> bool:
+        return bool(ci and ci.get("low") is not None and (ci["low"] > band or ci["high"] < 1 / band))
+
+    rows = []
+    for c in f["comparisons"]:
+        if c.get("cost_ratio") is None:
+            continue
+        # Parentheses, not square brackets: the template's math-delimiter repair turns escaped
+        # brackets containing "+" into display math, which breaks a table cell's PDF tagging.
+        rows.append([c["label"], comparison_label(c, f["design"]["routes"]),
+                     f"{x(c['cost_ratio'])} ({ci_ratio(c.get('cost_ci'))})",
+                     f"{x(c['model_ratio'])} ({ci_ratio(c.get('model_ci'))})",
+                     f"{signed(None if c['score_a'] is None or c['score_b'] is None else c['score_b'] - c['score_a'])}"
+                     f" ({ci_signed(c.get('score_ci'))})"])
+    return {
+        "BOOTSTRAP_REPS": num(boot.get("reps")),
+        "BOOTSTRAP_SEED": str(boot.get("seed", "—")),
+        "BOOTSTRAP_LEVEL": "95%",
+        "BOOTSTRAP_LOW_PCT": "2.5th",
+        "BOOTSTRAP_HIGH_PCT": "97.5th",
+        "CI_COST_N": num(len(cost)),
+        "CI_COST_ABOVE": num(sum(1 for ci in cost if ci["low"] > 1)),
+        "CI_COST_BELOW": num(sum(1 for ci in cost if ci["high"] < 1)),
+        "CI_COST_INCLUDES": num(sum(1 for ci in cost if count_null(ci))),
+        "CI_TIME_N": num(len(time)),
+        "CI_TIME_OUTSIDE": num(sum(1 for ci in time if count_outside_band(ci))),
+        "CI_TIME_EXCLUDES_PARITY": num(sum(1 for ci in time if ci["low"] > 1 or ci["high"] < 1)),
+        "CI_TIME_INCLUDES": num(sum(1 for ci in time if count_null(ci))),
+        "CI_SCORE_N": num(len(scores)),
+        "CI_SCORE_ZERO": num(sum(1 for ci in scores if ci["low"] <= 0 <= ci["high"])),
+        "CI_SCORE_POSITIVE": num(sum(1 for ci in scores if ci["low"] > 0)),
+        "CI_SCORE_NEGATIVE": num(sum(1 for ci in scores if ci["high"] < 0)),
+        "TABLE_INTERVALS": table(
+            ["Model", "Comparison (B vs A)", "Cost per call (95% CI)", "Model time (95% CI)", "Score B − A (95% CI)"],
+            rows, "llrrr"),
+    }
+
+
+def provider_tokens(f: dict[str, Any]) -> dict[str, str]:
+    """Serving-provider attribution tokens and tables from the facts' providers block."""
+    pf = f.get("providers") or {}
+    routes = [r for r in pf.get("routes", []) if r.get("attributed_calls")]
+    totals = pf.get("totals") or {}
+    merge = pf.get("merge") or {}
+    design_routes = f["design"]["routes"]
+    by_model = {r["model"]: r for r in design_routes}
+    routes = sorted(routes, key=lambda r: [x["model"] for x in design_routes].index(r["model"])
+                    if r["model"] in by_model else len(design_routes))
+
+    def dist(d: dict[str, Any] | None, key: str = "median", places: int = 2) -> str:
+        return "—" if not d or d.get("n") == 0 or d.get(key) is None else f"{d[key]:.{places}f}×"
+
+    def dist_range(d: dict[str, Any] | None, places: int = 2) -> str:
+        if not d or d.get("n") == 0 or d.get("min") is None or d.get("max") is None:
+            return "—"
+        return f"{d['min']:.{places}f}×–{d['max']:.{places}f}×"
+
+    aggregate: dict[str, float] = {}
+    total_turns = sum(r.get("turns", 0) for r in routes)
+    for r in routes:
+        for p in r["providers"]:
+            aggregate[p["provider"]] = aggregate.get(p["provider"], 0) + p["turns"]
+    top_provider, top_turns = ("—", 0)
+    if aggregate:
+        top_provider = max(aggregate, key=lambda name: (aggregate[name], name.casefold()))
+        top_turns = aggregate[top_provider]
+    quant_mix: dict[str, int] = {}
+    for r in routes:
+        for q, n in (r.get("quantizations") or {}).items():
+            quant_mix[q] = quant_mix.get(q, 0) + n
+    quant_text = "; ".join(f"{q} {n:,}" for q, n in sorted(quant_mix.items(), key=lambda kv: (-kv[1], kv[0]))) or "—"
+    widest = max(routes, key=lambda r: (r["distinct_providers"], r["turns"])) if routes else None
+    widest_top = "—"
+    if widest:
+        ps = sorted(widest["providers"], key=lambda p: (-p["turns"], p["provider"].casefold()))
+        widest_top = "; ".join(f"{p['provider']} {pct(p['turn_share'])}" for p in ps[:4])
+        if len(ps) > 4:
+            widest_top += f"; +{len(ps) - 4} more"
+    per_route = [r["distinct_providers"] for r in routes] or [0]
+    single_routes = [r for r in routes if r["distinct_providers"] == 1]
+
+    def route_label(r: dict[str, Any]) -> str:
+        arm = by_model.get(r["model"])
+        return route_name(arm, design_routes) if arm else r["model"]
+
+    unavailable = [r for r in pf.get("routes", []) if not r.get("attributed_calls") and not r.get("ok_calls")]
+    unavailable_names = sorted({str(r.get("set") or r.get("model")) for r in unavailable})
+    out: dict[str, str] = {
+        "ZDR_ROUTE_MODEL": ", ".join(unavailable_names) or "none",
+        "ZDR_ROUTE_CALLS": num(sum(x.get("count", 1) for x in f["run"].get("failures", [])
+                                   if x.get("side") == "openrouter" and x.get("set") in unavailable_names)),
+        "OR_PROV_UNAVAILABLE": num(len(unavailable)),
+        "OR_PROV_CALLS": num(totals.get("ok_calls")),
+        "OR_PROV_ATTRIBUTED": num(totals.get("attributed_calls")),
+        "OR_PROV_UNATTRIBUTED": num(totals.get("unattributed_calls")),
+        "OR_PROV_DISTINCT": num(totals.get("distinct_providers")),
+        "OR_PROV_TURNS": num(total_turns),
+        "OR_PROV_MULTI": num(totals.get("multi_provider_calls")),
+        "OR_PROV_FALLBACKS": num(totals.get("fallback_events")),
+        "OR_PROV_NONCACHED": num(totals.get("noncached_turns")),
+        "OR_PROV_MATCHED": num(totals.get("matched_turns")),
+        "OR_PROV_MATCHED_PCT": pct(totals.get("matched_share")),
+        "OR_PROV_MATCH_ERROR_MEDIAN_PCT": ("—" if totals.get("match_error_median") is None
+                                            else f"{totals['match_error_median'] * 100:.2f}%"),
+        "OR_PROV_MATCH_ERROR_MAX_PCT": ("—" if totals.get("match_error_max") is None
+                                        else f"{totals['match_error_max'] * 100:.2f}%"),
+        "OR_PROV_UNMATCHED": num(totals.get("unmatched_turns")),
+        "OR_PROV_UNLISTED": num(totals.get("unlisted_turns")),
+        "OR_PROV_ENDPOINT_MEDIAN": dist(totals.get("paid_vs_endpoint_list"), places=3),
+        "OR_PROV_ENDPOINT_RANGE": dist_range(totals.get("paid_vs_endpoint_list"), places=3),
+        "OR_PROV_HEADLINE_MEDIAN": dist(totals.get("paid_vs_headline")),
+        "OR_PROV_HEADLINE_RANGE": dist_range(totals.get("paid_vs_headline")),
+        "OR_PROV_ENDPOINT_MULT_MEDIAN": dist(totals.get("endpoint_median_multiple")),
+        "OR_PROV_ENDPOINT_MULT_MIN": dist(totals.get("endpoint_min_multiple")),
+        "OR_PROV_ENDPOINT_MULT_MAX": dist(totals.get("endpoint_max_multiple")),
+        "OR_PROV_MIN_PER_ROUTE": num(min(per_route)),
+        "OR_PROV_MAX_PER_ROUTE": num(max(per_route)),
+        "OR_PROV_TOP_PROVIDER": top_provider,
+        "OR_PROV_TOP_SHARE": pct(top_turns / total_turns if total_turns else None),
+        "OR_PROV_SINGLE_ROUTES": num(len(single_routes)),
+        "OR_PROV_MULTI_ROUTES_ACTUAL": num(len(routes) - len(single_routes)),
+        "OR_PROV_QUANT_MIX": quant_text,
+        "OR_ZDR_LISTED_ENDPOINTS": num(totals.get("listed_endpoints")),
+        "OR_ZDR_ELIGIBLE_ENDPOINTS": num(totals.get("zdr_endpoints")),
+        "OR_ZDR_ELIGIBLE_PCT": pct(totals.get("zdr_eligible_share")),
+        "OR_ZDR_LISTED_ROUTE_PROVIDERS": num(totals.get("listed_route_providers")),
+        "OR_ZDR_ELIGIBLE_ROUTE_PROVIDERS": num(totals.get("zdr_route_providers")),
+        "OR_ZDR_ZERO_ROUTES": num(totals.get("zdr_zero_routes")),
+        "OR_PROV_PROXY_GENERATIONS": num(merge.get("proxy_generations")),
+        "OR_PROV_MATCHED_RECORDS": num(merge.get("matched_records")),
+        "OR_PROV_MISSING_TURNS": num(merge.get("missing_generation_turns")),
+        "OR_PROV_COST_MISMATCHES": num(merge.get("cost_mismatch_turns")),
+        "OR_PROV_HEADLINE_RANGE_ALL": (dist_range(totals.get("paid_vs_headline"))
+                                       if totals.get("paid_vs_headline") else "—"),
+    }
+    if widest:
+        out.update({
+            "OR_PROV_WIDEST_MODEL": widest["set"] or widest["model"],
+            "OR_PROV_WIDEST_ROUTE": route_label(widest),
+            "OR_PROV_WIDEST_N": num(widest["distinct_providers"]),
+            "OR_PROV_WIDEST_TOP": widest_top,
+            "OR_PROV_WIDEST_TURNS": num(widest["turns"]),
+        })
+    mix_rows, price_rows = [], []
+    for r in routes:
+        ps = sorted(r["providers"], key=lambda p: (-p["turns"], p["provider"].casefold()))
+        main = "; ".join(f"{p['provider']} {pct(p['turn_share'])}" for p in ps[:3])
+        if len(ps) > 3:
+            main += f"; +{len(ps) - 3} more"
+        quants = "; ".join(f"{q} {n:,}" for q, n in sorted((r.get("quantizations") or {}).items(),
+                                                          key=lambda kv: (-kv[1], kv[0]))) or "—"
+        mix_rows.append([r["set"] or r["model"], route_label(r), num(r["turns"]), num(r["distinct_providers"]),
+                         main, quants])
+        price_rows.append([r["set"] or r["model"], route_label(r), dist(r["paid_vs_headline"]),
+                           f"{dist(r['endpoint_min_multiple'])}–{dist(r['endpoint_max_multiple'])}",
+                           dist(r["paid_vs_endpoint_list"], places=3),
+                           f"{num(r['matched_turns'])} of {num(r['noncached_turns'])} ({pct(r['matched_share'])})"])
+    out["TABLE_PROVIDER_MIX"] = table(["Model", "Route", "Turns", "Providers", "Main providers", "Quantizations"],
+                                       mix_rows, "llrrll")
+    out["TABLE_PROVIDER_PRICES"] = table(
+        ["Model", "Route", "Paid ÷ headline", "Endpoint list × headline", "Paid ÷ endpoint list", "Matched list price"],
+        price_rows, "llrrrr")
+    return out
 
 
 def pilot_route(model: str) -> str:

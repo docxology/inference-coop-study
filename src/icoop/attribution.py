@@ -121,10 +121,18 @@ def extract_call(record: dict[str, Any]) -> dict[str, Any]:
             })
     selected_candidates = [item["provider"] for item in available if item.get("provider") and item.get("selected")]
 
-    provider = _first(generation.get("provider_name"), record.get("provider_name"), response.get("provider"), record.get("provider"))
+    selected_upstream = None
+    harness_turns = record.get("provider_turns") if isinstance(record.get("provider_turns"), list) else []
+    for turn in reversed(harness_turns):
+        if isinstance(turn, dict) and turn.get("upstream_provider"):
+            selected_upstream = turn["upstream_provider"]
+            break
+    provider = _first(generation.get("provider_name"), record.get("provider_name"), selected_upstream,
+                      record.get("upstream_provider"), response.get("provider"), record.get("provider"))
     source = "generation" if generation.get("provider_name") else (
-        "record" if (record.get("provider_name") or record.get("provider")) else (
-            "response" if response.get("provider") else None))
+        "harness" if (selected_upstream or record.get("upstream_provider")) else (
+            "record" if (record.get("provider_name") or record.get("provider")) else (
+                "response" if response.get("provider") else None)))
     if not provider and selected_candidates:
         provider = selected_candidates[0]
         source = "openrouter_metadata"
@@ -141,11 +149,16 @@ def extract_call(record: dict[str, Any]) -> dict[str, Any]:
     completion_tokens = _int(_first(
         generation.get("tokens_completion"), generation.get("native_tokens_completion"),
         usage.get("completion_tokens"), record.get("completion_tokens"), record.get("tokens_out"),
+        record.get("output_tokens"),
     ))
     cached_tokens = _int(_first(
         generation.get("native_tokens_cached"), prompt_details.get("cached_tokens"),
-        record.get("cached_tokens"),
+        record.get("cached_tokens"), record.get("cache_read_tokens"),
     ))
+    if prompt_tokens is None and record.get("input_tokens") is not None:
+        cache_read = _int(record.get("cache_read_tokens")) or 0
+        cache_write = _int(record.get("cache_write_tokens")) or 0
+        prompt_tokens = _int(record.get("input_tokens")) + cache_read + cache_write
     cost_usd = _float(_first(
         generation.get("total_cost"), generation.get("usage"), usage.get("cost"),
         record.get("cost_usd"), record.get("cost"),
@@ -169,6 +182,7 @@ def extract_call(record: dict[str, Any]) -> dict[str, Any]:
     route = _first(record.get("route"), metadata.get("requested"), record.get("requested_model"))
     generation_id = _first(
         record.get("generation_id"), generation.get("id"), response.get("id"),
+        record.get("response_id"), response.get("response_id"),
         header_generation_id, record.get("id"),
     )
     service_tier = _first(generation.get("service_tier"), response.get("service_tier"), record.get("service_tier"))

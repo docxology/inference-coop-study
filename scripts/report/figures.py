@@ -2,7 +2,7 @@
 """Draw the report's figures from the study's tracked aggregates in ``docs/study/data/``.
 
 Run with an interpreter that has matplotlib (``scripts/report/build.py`` uses the
-template's). Writes PNGs to ``output/figures/``: the five figures the report places, and
+template's). Writes PNGs to ``output/figures/``: the figures the report places, and
 ``cover_results.png``, the title page's summary of every comparison in the study and its pilot. Every mark is a value in
 ``facts.json`` or ``comparisons.csv``; nothing is simulated or typed here, and the
 noise band is the facts file's own threshold.
@@ -458,6 +458,215 @@ def fig_baskets(f: dict) -> None:
     save(fig, "fig_baskets.png")
 
 
+def or_route_rows(f: dict) -> tuple[list[dict], dict[str, dict], list[dict]]:
+    """OpenRouter provider-attribution routes in design order with their arm records."""
+    design_routes = f["design"]["routes"]
+    order = {r["model"]: i for i, r in enumerate(design_routes)}
+    by_model = {r["model"]: r for r in design_routes}
+    rows = [r for r in (f.get("providers") or {}).get("routes", []) if r.get("attributed_calls")]
+    rows.sort(key=lambda r: order.get(r["model"], len(order)))
+    return rows, by_model, design_routes
+
+
+def or_row_label(row: dict, by_model: dict[str, dict], design_routes: list[dict]) -> str:
+    arm = by_model.get(row["model"])
+    return f"{row.get('set') or row['model']} — {route_label(arm, design_routes) if arm else row['model']}"
+
+
+def fig_providers(f: dict) -> None:
+    """Share of each OpenRouter route's attributed turns served by each provider."""
+    rows, by_model, design_routes = or_route_rows(f)
+    totals: dict[str, int] = {}
+    for row in rows:
+        for p in row["providers"]:
+            totals[p["provider"]] = totals.get(p["provider"], 0) + p["turns"]
+    named = sorted(totals, key=lambda n: (-totals[n], n.casefold()))[:9]
+    palette = ["#4E79A7", "#F28E2B", "#59A14F", "#E15759", "#B07AA1", "#76B7B2", "#EDC948", "#9C755F", "#FF9DA7"]
+    colors = {name: palette[i % len(palette)] for i, name in enumerate(named)}
+    other_color = "#c4c4c4"
+    fig, ax = plt.subplots(figsize=(6.7, 0.42 * len(rows) + 1.75))
+    for y, row in enumerate(rows):
+        providers = sorted(row["providers"], key=lambda p: (-p["turns"], p["provider"].casefold()))
+        x = 0.0
+        other = sum(p["turn_share"] or 0 for p in providers if p["provider"] not in colors)
+        for p in providers:
+            if p["provider"] not in colors:
+                continue
+            share = p["turn_share"] or 0
+            if share <= 0:
+                continue
+            color = colors[p["provider"]]
+            ax.barh(y, share, left=x, height=0.72, color=color, edgecolor=SURFACE, linewidth=0.6, zorder=2)
+            if share >= 0.165:
+                ax.text(x + share / 2, y, f"{p['provider']} {share * 100:.0f}%", ha="center", va="center",
+                        fontsize=6.0, color=text_on(tuple(int(color[i:i + 2], 16) / 255 for i in (1, 3, 5))),
+                        zorder=4)
+            x += share
+        if other > 0:
+            ax.barh(y, other, left=x, height=0.72, color=other_color, edgecolor=SURFACE, linewidth=0.6, zorder=2)
+            if other >= 0.10:
+                ax.text(x + other / 2, y, f"other {other * 100:.0f}%", ha="center", va="center", fontsize=6.0,
+                        color=INK, zorder=4)
+    ax.set_yticks(range(len(rows)), [or_row_label(r, by_model, design_routes) for r in rows], fontsize=6.5)
+    ax.set_ylim(len(rows) - 0.4, -0.6)
+    ax.set_xlim(0, 1)
+    ax.set_xticks([0, 0.25, 0.5, 0.75, 1.0], ["0%", "25%", "50%", "75%", "100%"])
+    ax.tick_params(axis="y", length=0)
+    ax.grid(axis="x", color=GRID, linewidth=0.5, zorder=0)
+    ax.set_axisbelow(True)
+    ax.set_title("OpenRouter serving providers: share of recorded turns", fontsize=7.6)
+    ax.set_xlabel(f"share of attributed assistant turns\n({sum(r['turns'] for r in rows):,} turns across "
+                  f"{sum(r['attributed_calls'] for r in rows):,} calls; {len(totals)} providers)", fontsize=7.2)
+    handles = [Patch(facecolor=colors[name], edgecolor="none", label=name) for name in named]
+    if any(p["provider"] not in colors for row in rows for p in row["providers"]):
+        handles.append(Patch(facecolor=other_color, edgecolor="none", label="other providers"))
+    fig.tight_layout(rect=(0, 0.19, 1, 0.97))
+    fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.01), ncol=3, frameon=False,
+               fontsize=6.2, handlelength=1.0, columnspacing=1.0, handletextpad=0.4)
+    save(fig, "fig_providers.png")
+
+
+def fig_endpoint_prices(f: dict) -> None:
+    """Per OpenRouter route: what calls paid against the route headline and the listed endpoint
+    prices for the same tokens, and against the serving provider's listed endpoint price."""
+    rows, by_model, design_routes = or_route_rows(f)
+    rows = [r for r in rows if r.get("noncached_turns")]
+    fig, (ax_l, ax_r) = plt.subplots(1, 2, figsize=(6.7, 0.42 * len(rows) + 1.8), sharey=True,
+                                     gridspec_kw={"width_ratios": [1.25, 1.0]})
+    left_vals, right_vals = [], []
+    for y, row in enumerate(rows):
+        lo = (row.get("endpoint_min_multiple") or {}).get("median")
+        hi = (row.get("endpoint_max_multiple") or {}).get("median")
+        med = (row.get("endpoint_median_multiple") or {}).get("median")
+        paid = (row.get("paid_vs_headline") or {}).get("median")
+        if lo and hi:
+            ax_l.plot([lo, hi], [y, y], color="#9a9a9a", linewidth=2.4, alpha=0.42, solid_capstyle="round",
+                      zorder=2)
+            left_vals += [lo, hi]
+        if med:
+            ax_l.plot([med, med], [y - 0.21, y + 0.21], color=SIDE["openrouter"], linewidth=1.4, zorder=3)
+        if paid:
+            arm = by_model.get(row["model"], {"side": "openrouter", "route": "OpenRouter", "model": row["model"]})
+            ax_l.scatter([paid], [y], s=28, zorder=4, **style(arm))
+            left_vals.append(paid)
+        d = row.get("paid_vs_endpoint_list") or {}
+        if d.get("median") is not None:
+            ax_r.plot([d["min"], d["max"]], [y, y], color=SIDE["openrouter"], linewidth=2.0, alpha=0.35,
+                      solid_capstyle="round", zorder=2)
+            ax_r.scatter([d["median"]], [y], s=26, zorder=4, **style(by_model.get(row["model"], {
+                "side": "openrouter", "route": "OpenRouter", "model": row["model"]})))
+            right_vals += [v for v in (d["min"], d["max"], d["median"]) if v is not None]
+    labels = [or_row_label(r, by_model, design_routes) for r in rows]
+    ax_l.set_yticks(range(len(rows)), labels, fontsize=6.5)
+    ax_l.set_ylim(len(rows) - 0.4, -0.6)
+    ax_l.tick_params(axis="y", length=0)
+    ax_l.set_xscale("log")
+    lo = min(left_vals + [1.0]) / 1.35
+    hi = max(left_vals + [1.0]) * 1.35
+    ax_l.set_xlim(lo, hi)
+    ax_l.axvline(1, color=MUTED, linewidth=0.9, zorder=1)
+    ax_l.grid(axis="x", color=GRID, linewidth=0.5, zorder=0)
+    ax_l.set_axisbelow(True)
+    log_ticks(ax_l, "x", lo, hi, (0.25, 0.5, 1, 2, 4, 8, 16))
+    ax_l.set_xlabel("multiple of route headline price")
+    ax_l.set_title("Paid vs headline and listed endpoints", fontsize=7.4)
+    ax_r.axvline(1, color=MUTED, linewidth=0.9, zorder=1)
+    ax_r.grid(axis="x", color=GRID, linewidth=0.5, zorder=0)
+    ax_r.set_axisbelow(True)
+    if right_vals:
+        span = max(abs(min(right_vals) - 1), abs(max(right_vals) - 1), 0.005) * 1.25
+        ax_r.set_xlim(1 - span, 1 + span)
+        ticks = [1 - span, 1, 1 + span]
+        ax_r.set_xticks(ticks, [f"{t:.3f}×" for t in ticks], fontsize=6.5)
+    else:
+        ax_r.set_xlim(0.995, 1.005)
+        ax_r.set_xticks([0.995, 1.0, 1.005], ["0.995×", "1.000×", "1.005×"], fontsize=6.5)
+    ax_r.set_xlabel("paid ÷ endpoint list price")
+    matched = sum(r["matched_turns"] for r in rows)
+    noncached = sum(r["noncached_turns"] for r in rows)
+    ax_r.set_title(f"Paid vs serving endpoint list\nmatched on {matched:,} of {noncached:,} turns",
+                   fontsize=7.2)
+    fig.legend(handles=[
+        Line2D([], [], color="#9a9a9a", linewidth=2.4, alpha=0.6, label="listed endpoint range"),
+        Line2D([], [], color=SIDE["openrouter"], marker="|", linestyle="none", markersize=8, markeredgewidth=1.4,
+               label="median listed endpoint"),
+        Line2D([], [], linestyle="none", marker="o", markersize=5.5, color=SIDE["openrouter"],
+               label="median call paid ÷ headline"),
+    ], loc="lower center", bbox_to_anchor=(0.5, 0.005), ncol=3, frameon=False, fontsize=6.0, handletextpad=0.4,
+        columnspacing=1.0)
+    fig.tight_layout(rect=(0, 0.085, 1, 0.95), w_pad=2.2)
+    save(fig, "fig_endpoint_prices.png")
+
+
+def fig_intervals(f: dict) -> None:
+    """Forest plot of every comparison's cost and model-time ratios with the round range and the
+    nonparametric bootstrap 95% interval."""
+    comps = [c for c in f["comparisons"] if c.get("cost_ratio") is not None and c.get("model_ratio") is not None]
+    routes = f["design"]["routes"]
+    by_model = {r["model"]: r for r in routes}
+    band = f["noise_ratio"]
+    fig, (ax_cost, ax_time) = plt.subplots(1, 2, figsize=(6.7, 0.36 * len(comps) + 1.75), sharey=True)
+    cost_vals, time_vals = [], []
+    for y, c in enumerate(comps):
+        side_b = by_model[c["b"]]["side"]
+        color = SIDE[side_b]
+        for ax, field_ratio, rounds_key, ci_key, vals in (
+            (ax_cost, "cost_ratio", "cost_rounds", "cost_ci", cost_vals),
+            (ax_time, "model_ratio", "model_rounds", "model_ci", time_vals),
+        ):
+            ratio = c.get(field_ratio)
+            if ratio is None:
+                continue
+            rounds = c.get(rounds_key)
+            if rounds:
+                ax.plot([rounds["min"], rounds["max"]], [y, y], color="#9a9a9a", linewidth=2.0, alpha=0.45,
+                        solid_capstyle="round", zorder=2)
+                vals += [rounds["min"], rounds["max"]]
+            ci = c.get(ci_key)
+            if ci and ci.get("low") is not None:
+                ax.plot([ci["low"], ci["high"]], [y, y], color=INK, linewidth=1.25, zorder=3)
+                vals += [ci["low"], ci["high"]]
+            ax.scatter([ratio], [y], s=26, zorder=4, **style(by_model[c["b"]]))
+            vals.append(ratio)
+    labels = []
+    for c in comps:
+        group = c["group"]
+        short = ("green vs OR" if "green route" in group else
+                 "TEE vs OR TEE" if "OpenRouter TEE route" in group else
+                 "TEE vs OR" if "Co-op TEE route" in group else
+                 "co-op TEE vs green" if "Inside the co-op" in group else "OR TEE vs ordinary")
+        labels.append(f"{c['label']} — {short}")
+    ax_cost.set_yticks(range(len(comps)), labels, fontsize=6.4)
+    ax_cost.set_ylim(len(comps) - 0.4, -0.6)
+    ax_cost.tick_params(axis="y", length=0)
+    for ax, vals, title in ((ax_cost, cost_vals, "Cost per call, B ÷ A"),
+                            (ax_time, time_vals, "Model time, B ÷ A")):
+        ax.set_xscale("log")
+        lo = min(vals + [1 / band if ax is ax_time else 1.0]) / 1.35
+        hi = max(vals + [band if ax is ax_time else 1.0]) * 1.35
+        ax.set_xlim(lo, hi)
+        ax.axvline(1, color=MUTED, linewidth=0.9, zorder=1)
+        if ax is ax_time:
+            ax.axvspan(1 / band, band, color=BAND, zorder=0, linewidth=0)
+        ax.grid(axis="x", color=GRID, linewidth=0.5, zorder=0)
+        ax.set_axisbelow(True)
+        log_ticks(ax, "x", lo, hi, (0.5, 1, 2, 4) if ax is ax_cost else (0.25, 1, 4, 16))
+        ax.set_xlabel("ratio B ÷ A")
+        ax.set_title(title, fontsize=7.6)
+    handles = [
+        Line2D([], [], linestyle="none", marker="o", markersize=5.5, color=SIDE["co-op"], label="B is a co-op route"),
+        Line2D([], [], linestyle="none", marker="o", markersize=5.5, color=SIDE["openrouter"],
+               label="B is an OpenRouter route"),
+        Line2D([], [], color=INK, linewidth=1.25, label="95% bootstrap interval over rounds"),
+        Line2D([], [], color="#9a9a9a", linewidth=2.0, alpha=0.6, label="range over rounds"),
+        Patch(facecolor=BAND, edgecolor=BASELINE, linewidth=0.5, label="model time within the noise band"),
+    ]
+    fig.tight_layout(rect=(0, 0.075, 1, 1), w_pad=1.4)
+    fig.legend(handles=handles, loc="lower center", bbox_to_anchor=(0.5, 0.005), ncol=3, frameon=False,
+               fontsize=6.1, handletextpad=0.4, columnspacing=1.0)
+    save(fig, "fig_intervals.png")
+
+
 # ---- the cover ------------------------------------------------------------------------------------
 
 def run_dates(run: dict) -> str:
@@ -487,7 +696,7 @@ def lead_value(c: dict, measure: str) -> tuple[float | None, tuple[float, float]
 def magnitude_ticks(ax: plt.Axes, log: bool, reach: float) -> None:
     """Ticks that read the same on both sides of parity: how many times, or how much, one side is better."""
     if log:
-        ticks = [t for t in (0.125, 0.25, 0.5, 1, 2, 4, 8) if 1 / reach <= t <= reach]
+        ticks = [t for t in (0.25, 1, 4) if 1 / reach <= t <= reach]
         ax.set_xticks(ticks, ["1×" if t == 1 else times_short(max(t, 1 / t)).replace("¼", "4").replace("½", "2")
                               if t >= 1 else times(1 / t) for t in ticks])
         ax.xaxis.set_minor_locator(NullLocator())
@@ -531,7 +740,7 @@ def fig_cover(f: dict) -> None:
     def name_of(c: dict) -> str:
         a = by_model.get(c["a"])
         snap = a is not None and twins(a, routes) and snapshot(a)
-        return c["label"] + (" (snapshot)" if snap else "") + (" (one task)" if c.get("thin") else "")
+        return c["label"] + (" (snapshot)" if snap else "") + (" (thin)" if c.get("thin") else "")
 
     # Rows top to bottom: (kind, item, block). Blocks name what the two sides of a bar are.
     rows: list[tuple[str, object, str]] = []
@@ -548,8 +757,8 @@ def fig_cover(f: dict) -> None:
     n = len(rows)
     ys = {i: n - 1 - i for i in range(n)}
 
-    fig = plt.figure(figsize=(6.4, 5.75))
-    top, bottom = 0.788, 0.094
+    fig = plt.figure(figsize=(6.4, 5.8))
+    top, bottom = 0.735, 0.085
     gs = fig.add_gridspec(1, 4, width_ratios=(1.06, 0.98, 0.98, 1.0), left=0.262, right=0.988, top=top,
                           bottom=bottom, wspace=0.1)
     axes = [fig.add_subplot(gs[0, i]) for i in range(4)]
@@ -678,25 +887,25 @@ def fig_cover(f: dict) -> None:
 
     # Headline and subtitle, counted with the report's own functions.
     t = tally
-    fig.text(0.012, 0.988, f"OpenRouter was cheaper per call in {cost_counts['dearer']} of {cost_counts['total']} "
+    fig.text(0.012, 0.992, f"OpenRouter was cheaper per call in {cost_counts['dearer']} of {cost_counts['total']} "
              f"same-model comparisons, and in every round in {t['cost']['openrouter']}.\n"
              f"Its first token came sooner in {t['ttft']['openrouter']}; neither service led on model time in "
              f"{t['time']['neither']} or on mean score in {t['score']['neither']}.",
              ha="left", va="top", fontsize=7.6, fontweight="bold", color=INK, linespacing=1.3)
-    fig.text(0.012, 0.934, textwrap.fill(
-             f"Every comparison in the study ({run['calls']:,} calls on {run_dates(run)}: {len(routes)} routes, "
-             f"{len(f['design']['sets'])} models, {len(f['design']['tasks'])} kinds of task, {run['rounds']} rounds) "
-             f"and its pilot ({pilot_calls} calls). A bar runs from parity toward the route that did better; a "
-             "route leads when it was better overall and in every round, with an overall time ratio beyond the "
-             "noise band."
+    fig.text(0.012, 0.945, textwrap.fill(
+             f"Every comparison in the study ({run['calls']:,} calls, {run_dates(run)}: {len(routes)} routes, "
+             f"{len(f['design']['sets'])} models, {len(f['design']['tasks'])} tasks, {run['rounds']} rounds) and "
+             f"its pilot ({pilot_calls} calls). A bar runs from parity toward the route that did better; a route "
+             "leads when it was better overall and in every round, with a time ratio beyond the noise band."
              + (f" The tallies count {', '.join(c['label'] for c in against if c.get('thin'))}, whose cost and "
-                "time rest on one task." if any(c.get("thin") for c in against) else ""), 128),
+                "time ratios rest on fewer than half the tasks both routes completed."
+                if any(c.get("thin") for c in against) else ""), 140),
              ha="left", va="top", fontsize=6.3, color=MUTED, linespacing=1.35)
 
     handles = [Patch(facecolor=SIDE["co-op"], label="co-op route led"),
                Patch(facecolor=SIDE["openrouter"], label="OpenRouter route led"),
                Patch(facecolor=NEITHER, label="neither led"),
-               Patch(facecolor=SURFACE, edgecolor=MUTED, linewidth=1.0, label="ratio rests on one task"),
+               Patch(facecolor=SURFACE, edgecolor=MUTED, linewidth=1.0, label="thin comparison"),
                Line2D([], [], color=WHISKER, linewidth=0.7, marker="|", markersize=4, markeredgewidth=0.7,
                       label="range across rounds"),
                Patch(facecolor=BAND, edgecolor=BASELINE, linewidth=0.5, label="noise band (time)")]
@@ -718,6 +927,10 @@ def main() -> None:
     fig_prices(f)
     fig_paid_vs_list(f)
     fig_baskets(f)
+    if (f.get("providers") or {}).get("routes"):
+        fig_providers(f)
+        fig_endpoint_prices(f)
+        fig_intervals(f)
     print(f"figures written to {OUT}")
 
 

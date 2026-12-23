@@ -171,6 +171,25 @@ class TestExtract(unittest.TestCase):
         self.assertEqual(call["attempt_count"], 0)
         self.assertFalse(call["fallback"])
 
+    def test_harness_record_with_provider_turns(self) -> None:
+        record = {
+            "side": "openrouter", "model": "openrouter/z-ai/glm-5.3", "route": "openrouter/z-ai/glm-5.3",
+            "ok": True, "cost_usd": 0.001, "input_tokens": 1000, "output_tokens": 500,
+            "cache_read_tokens": 0, "cache_write_tokens": 0, "upstream_provider": "ProviderA",
+            "response_id": "gen-harness-1",
+            "provider_turns": [
+                {"turn": 0, "upstream_provider": "ProviderB", "response_id": "gen-a", "cost_usd": 0.0004},
+                {"turn": 1, "upstream_provider": "ProviderA", "response_id": "gen-harness-1", "cost_usd": 0.0006},
+            ],
+        }
+        call = attribution.extract_call(record)
+        self.assertEqual(call["provider_name"], "ProviderA")
+        self.assertEqual(call["provider_source"], "harness")
+        self.assertEqual(call["generation_id"], "gen-harness-1")
+        self.assertEqual(call["prompt_tokens"], 1000)
+        self.assertEqual(call["completion_tokens"], 500)
+        self.assertAlmostEqual(call["cost_usd"], 0.001)
+
 
 class TestCatalog(unittest.TestCase):
     def test_match_and_list_cost_with_cache_read(self) -> None:
