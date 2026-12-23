@@ -1,10 +1,14 @@
 # Study data and evidence
 
-The archived aggregates describe the December 14, 2026 study. The [method](../manuscript/03_method.md) defines the routes, comparisons, timing and scoring measures. The [limitations](../manuscript/07_limits.md) explain what those measures support.
+The archived aggregates describe the December 22, 2026 study: a re-run of the December
+14 design with OpenRouter serving-provider attribution, made under account privacy
+settings that enforce zero data retention (ZDR). The [method](../manuscript/03_method.md)
+defines the routes, comparisons, timing and scoring measures. The
+[limitations](../manuscript/07_limits.md) explain what those measures support.
 
 | Input | Contents |
 | --- | --- |
-| [facts.json](data/facts.json) | Study design, run totals, model and route groupings, recorded cost and timing aggregates, comparison summaries, and sourced price notes. |
+| [facts.json](data/facts.json) | Study design, run totals, model and route groupings, recorded cost and timing aggregates, comparison summaries with bootstrap intervals, serving-provider and endpoint-price summaries, and sourced price notes. |
 | [comparisons.csv](data/comparisons.csv) | Per-task paired comparisons with group, model, route A and B, cost and timing ratios, throughput ratio and both scores. The code defines the direction as B divided by A. |
 | [pilot.json](data/pilot.json) | Separate pilot summary, including run and cache observations, recorded allowance changes, and ratios. |
 
@@ -14,7 +18,9 @@ The archive supports reproducing the report's tables, figures and prose from the
 
 ## Serving-provider attribution
 
-OpenRouter exposes the provider that served a request through the response `provider` field where present, the `X-Generation-Id` header and the generation record's `provider_name` and `provider_responses`, and through the opt-in `openrouter_metadata` object; its endpoint listing gives each endpoint's price, quantization and service tier. The December study harness did not save those fields, so the archived aggregates cannot attribute calls to OpenRouter endpoints and the report treats OpenRouter's route as a black box at the route level. The archive includes an offline [attribution command](../api/README.md#attribution-command) that reads exported generation records and endpoint snapshots for a later run and summarizes provider shares, fallback attempts, quantization mix and paid-versus-endpoint-list ratios. For a recent run, the account's generation logs and activity endpoint can also group completed usage by provider and endpoint; those require the account's own credentials and are outside the archive. Endpoint listings and prices are historical observations: the archived `prices.read` date binds them, and current API listings can differ.
+OpenRouter exposes the provider that served a request through the response `provider` field where present, the `X-Generation-Id` header and the generation record's `provider_name` and `provider_responses`, and through the opt-in `openrouter_metadata` object; its endpoint listing gives each endpoint's price, quantization and service tier. In the December 22 study, the harness recorded the generation id of every OpenRouter assistant turn, a localhost metadata-only proxy added the opt-in header and logged the selected provider, candidate endpoints and usage cost, and endpoint listings were snapshotted before and after the run. The `providers` block of `facts.json` summarizes that capture: 998 successful OpenRouter calls across 12 routes, all attributed to one of 46 serving providers over 1,577 assistant turns, with 909 of 919 non-cached turns matching a listed endpoint price for their tokens (98.9%) and no fallback events. OpenRouter calls ran under ZDR-enforcing account settings, so its router considered only ZDR-eligible endpoints; 267 of the 307 endpoints listed for these routes (87.0%) were eligible, and Qwen3.5 122B's only listed endpoint was excluded, leaving that comparison without ratios.
+
+The December 14 study predates this capture and had no serving-provider attribution at the call level. The archive includes an offline [attribution command](../api/README.md#attribution-command) that reads exported generation records and endpoint snapshots, applies the same normalization to provider shares, fallback attempts, quantization mix and paid-versus-endpoint-list ratios, and can summarize a later run. For a recent run, the account's generation logs and activity endpoint can also group completed usage by provider and endpoint; those require the account's own credentials and are outside the archive. Endpoint listings and prices are historical observations: the archived `prices.read` date binds them, and current API listings can differ.
 
 ## Citation notes
 

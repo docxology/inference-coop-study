@@ -5,28 +5,28 @@
       "kind": "citation",
       "value": "def:lead",
       "artifact_path": "docs/manuscript/03_method.md",
-      "source": "docs/manuscript/03_method.md:202 declares a local formalism label"
+      "source": "docs/manuscript/03_method.md:248 declares a local formalism label"
     },
     {
       "claim_id": "def:noise",
       "kind": "citation",
       "value": "def:noise",
       "artifact_path": "docs/manuscript/03_method.md",
-      "source": "docs/manuscript/03_method.md:170 declares a local formalism label"
+      "source": "docs/manuscript/03_method.md:216 declares a local formalism label"
     },
     {
       "claim_id": "def:reasoning",
       "kind": "citation",
       "value": "def:reasoning",
       "artifact_path": "docs/manuscript/03_method.md",
-      "source": "docs/manuscript/03_method.md:127 declares a local formalism label"
+      "source": "docs/manuscript/03_method.md:173 declares a local formalism label"
     },
     {
       "claim_id": "def:round-range",
       "kind": "citation",
       "value": "def:round-range",
       "artifact_path": "docs/manuscript/03_method.md",
-      "source": "docs/manuscript/03_method.md:158 declares a local formalism label"
+      "source": "docs/manuscript/03_method.md:204 declares a local formalism label"
     },
     {
       "claim_id": "glm-model-name-token",

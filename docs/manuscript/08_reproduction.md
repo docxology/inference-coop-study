@@ -13,8 +13,8 @@ so the PDF can be rebuilt from the archive alone. This version is cited by its D
 [{{DOI}}](https://doi.org/{{DOI}}). The harness is not part of the archive; rerunning the
 study spends real allowance and credit, up to the caps in @sec:calls. The archive also
 carries an offline `attribution` command for runs that saved OpenRouter generation
-records and endpoint listings; the archived run did not save them, so that command
-cannot attribute its calls (@sec:attribution). The PDF is
+records and endpoint listings; this run used the same normalization on its
+metadata-proxy logs and endpoint snapshots (@sec:attribution). The PDF is
 rendered with the docxology research template [@docxology-template], and a stamp beside
 it records the PDF's digest, a digest of every source it was built from, and the
 template commit. OpenRouter's model and endpoint listings come from its public

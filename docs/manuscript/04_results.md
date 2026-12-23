@@ -10,12 +10,13 @@ route, OpenRouter's route led on cost in {{LEAD_COST_OR}} and the co-op's in
 co-op's in {{LEAD_TTFT_COOP}}, and neither led in {{LEAD_TTFT_NEITHER}}. On model time
 neither led in {{LEAD_TIME_NEITHER}}, OpenRouter's in {{LEAD_TIME_OR}} and the co-op's in
 {{LEAD_TIME_COOP}}; on mean score neither led in {{LEAD_SCORE_NEITHER}}. These counts
-include {{THIN_MODEL}}, whose cost and time leads rest on a single task (@sec:thin).
+include {{THIN_COOP_MODEL}}, whose ratios rest on {{THIN_COOP_TASKS_USED}} of
+{{THIN_COOP_TASKS_TOTAL}} tasks (@sec:thin).
 {{LEAD_COOP_TIME_SENTENCE}} The sections below give the size of each difference.
 
 {{TABLE_LEADS}}
 
-: The route that leads each comparison on each measure ([@def:lead]); a dash means neither does. The leads of the thin comparison on cost and time rest on a single task (@sec:thin). {#tbl:leads}
+: The route that leads each comparison on each measure ([@def:lead]); a dash means neither does. The ratios of thin comparisons rest on fewer than half the tasks both routes completed (@sec:thin). {#tbl:leads}
 
 ## Cost per call {#sec:cost}
 
@@ -30,14 +31,14 @@ OpenRouter's ordinary route, the co-op's green routes cost
 ({{TEE_OR_COST_MIN_MODEL}}) to {{TEE_OR_COST_MAX}} ({{TEE_OR_COST_MAX_MODEL}}). Cost
 per output token, which divides a call's total cost by the output tokens it wrote,
 points the same way in {{PER_OUT_SAME_AGAINST}} of these {{COOP_VS_OR}} comparisons.
-Among them, the only non-thin ratio inside the noise band around parity is
-{{NEAR_PARITY_MODEL}} on the co-op green route ({{NEAR_PARITY_COST}}):
-{{NEAR_PARITY_ABOVE}} of its {{NEAR_PARITY_USED}} task ratios lie above parity, and
-leaving out any one task moves the ratio from {{NEAR_PARITY_LOO_MIN}} to
-{{NEAR_PARITY_LOO_MAX}}. The round-by-round ranges are wide. OpenRouter's price per token
+{{NEAR_PARITY_SENTENCE}} The {{BOOTSTRAP_LEVEL}} bootstrap interval for the cost ratio
+lay wholly above parity in {{CI_COST_ABOVE}} of {{CI_COST_N}} non-thin
+co-op-against-OpenRouter comparisons, wholly below in {{CI_COST_BELOW}}, and included
+parity in {{CI_COST_INCLUDES}}. The round-by-round ranges are wide. OpenRouter's price
+per token
 moves with the endpoint that serves each call (@sec:paid); the co-op's does not.
 
-![Cost per call against model time, route B divided by route A, one panel per comparison group, on logarithmic axes with lines at parity; each panel's corners name how its route B fared against route A. Each marker is a comparison's overall ratios, colored by the provider of route B and drawn as a diamond when B is an enclave route; bars span the ratios taken round by round. The shaded band is the noise band on time. The thin comparison is hollow.](../../output/figures/fig_tradeoff.png){#fig:tradeoff width=100%}
+![Cost per call against model time, route B divided by route A, one panel per comparison group, on logarithmic axes with lines at parity; each panel's corners name how its route B fared against route A. Each marker is a comparison's overall ratios, colored by the provider of route B and drawn as a diamond when B is an enclave route; bars span the ratios taken round by round. The shaded band is the noise band on time. Thin comparisons are hollow.](../../output/figures/fig_tradeoff.png){#fig:tradeoff width=100%}
 
 {{TABLE_COST}}
 
@@ -65,8 +66,12 @@ the model time, and its enclave routes {{TEE_OR_TIME_MIN}} ({{TEE_OR_TIME_MIN_MO
 to {{TEE_OR_TIME_MAX}} ({{TEE_OR_TIME_MAX_MODEL}}) ([@tbl:time]). Of these {{TIME_NOISE_N}} ratios, {{TIME_NOISE_IN}} fall inside the
 noise band ([@def:noise]), within {{NOISE_RATIO}} of parity either way. A lead asks more,
 an overall ratio beyond the band and every round's ratio on the same side of parity,
-and counts the thin comparison too: on model time neither service led in {{LEAD_TIME_NEITHER}} of the
-{{COOP_VS_OR}} ([@tbl:leads]). Against OpenRouter's
+and counts thin comparisons too: on model time neither service led in {{LEAD_TIME_NEITHER}} of the
+{{COOP_VS_OR}} ([@tbl:leads]). The {{BOOTSTRAP_LEVEL}} bootstrap interval for model time
+excluded parity in {{CI_TIME_EXCLUDES_PARITY}} of {{CI_TIME_N}} non-thin
+co-op-against-OpenRouter comparisons, included parity in {{CI_TIME_INCLUDES}}, and lay
+wholly outside the {{NOISE_RATIO}} noise band in {{CI_TIME_OUTSIDE}}. Against
+OpenRouter's
 ordinary route, the first token came later on the co-op's routes: {{GREEN_OR_TTFT_MIN}} to {{GREEN_OR_TTFT_MAX}} as long on green routes
 and {{TEE_OR_TTFT_MIN}} to {{TEE_OR_TTFT_MAX}} on enclave routes.
 
@@ -87,39 +92,68 @@ green route's model time.
 Mean scores barely moved between routes ([@tbl:scores]). Across the task-level means of
 the {{SCORE_COMPARISONS}} non-thin comparisons of a co-op route with an OpenRouter
 route, {{SCORE_TASK_TIES}} of {{SCORE_TASK_PAIRS}} task pairs tie exactly, and the
-largest difference on any task is {{SCORE_MAX_TASK_DIFF}}. Across each group, the mean
+largest difference on any task is {{SCORE_MAX_TASK_DIFF}}. The {{BOOTSTRAP_LEVEL}}
+bootstrap interval for the mean score difference included zero in {{CI_SCORE_ZERO}} of
+{{CI_SCORE_N}} non-thin comparisons, was wholly above zero in {{CI_SCORE_POSITIVE}}, and
+wholly below in {{CI_SCORE_NEGATIVE}}. Across each group, the mean
 difference, B minus A, was {{GREEN_OR_SCORE_DIFF}} for co-op green against OpenRouter,
 {{TEE_OR_SCORE_DIFF}} for co-op TEE against OpenRouter, {{TEE_ORTEE_SCORE_DIFF}} for
 the two enclave routes, {{COOP_TEE_GREEN_SCORE_DIFF}} inside the co-op and
-{{OR_TEE_STD_SCORE_DIFF}} inside OpenRouter. The one large gap is {{THIN_MODEL}}. Round to
-round the differences swing both ways, so a score lead ([@def:lead]) held in
+{{OR_TEE_STD_SCORE_DIFF}} inside OpenRouter. The one large gap is
+{{LARGEST_SCORE_GAP_MODEL}} ({{LARGEST_SCORE_GAP_DIFF}}), a thin comparison (@sec:thin).
+Round to round the differences swing both ways, so a score lead ([@def:lead]) held in
 {{LEAD_SCORE_ANY}} of the {{COMPARISONS}} comparisons: {{LEAD_SCORE_LIST}}.
 
 {{TABLE_SCORES}}
 
 : Mean task score of route A and route B over every task both completed, B's less A's ([@eq:score]), and the range of that difference across rounds. {#tbl:scores}
 
-## {{THIN_MODEL}} {#sec:thin}
+## Uncertainty {#sec:intervals}
 
-Only {{GREEN_OR_KIMI_K3_1_PRO_TASKS_USED}} of {{GREEN_OR_KIMI_K3_1_PRO_TASKS_TOTAL}}
-tasks enter this comparison's ratios ([@def:reasoning]). With reasoning turned off, OpenRouter's route
-returned reasoning on {{REASONED_KIMI_K3_1_PRO_OPENROUTER_OFF_REASONED}} of
+For every comparison, [@fig:intervals] shows its cost and model-time ratio with its round
+range and its {{BOOTSTRAP_LEVEL}} bootstrap interval over rounds. The interval is narrowest
+where routes stayed close to their own typical ratio from round to round and widest where
+provider or endpoint choice moved the bill between rounds; it resamples rounds, not
+tasks, so it should be read with the cross-task ranges and the limits in @sec:limits.
+
+![Cost per call and model time for every comparison, route B divided by route A, on logarithmic axes with lines at parity. Each row shows the overall ratio as a marker colored by route B's side, a dark line for the {{BOOTSTRAP_LEVEL}} bootstrap interval over rounds, and a tall gray bar for the round range; the model-time panel shades the noise band.](../../output/figures/fig_intervals.png){#fig:intervals width=100%}
+
+{{TABLE_INTERVALS}}
+
+: Overall ratio and score difference of route B against route A with {{BOOTSTRAP_LEVEL}} bootstrap interval over rounds in parentheses; comparisons without data are omitted. {#tbl:intervals}
+
+## Thin comparisons {#sec:thin}
+
+{{THIN_COMPARISONS}} comparisons are thin ([@def:reasoning]): only
+{{THIN_COOP_TASKS_USED}} of {{THIN_COOP_TASKS_TOTAL}} tasks enter the ratios for
+{{THIN_COOP_MODEL}} on the co-op's green route against OpenRouter, and only
+{{THIN_INSIDE_TASKS_USED}} of {{THIN_INSIDE_TASKS_TOTAL}} for {{THIN_INSIDE_MODEL}} on
+the co-op's TEE route against its green route. On the tasks left out, one route returned
+reasoning and the other did not, so the two routes did different work.
+
+For {{THIN_COOP_MODEL}}, with reasoning turned off, OpenRouter's route returned reasoning on
+{{REASONED_KIMI_K3_1_PRO_OPENROUTER_OFF_REASONED}} of
 {{REASONED_KIMI_K3_1_PRO_OPENROUTER_OFF}} calls and the co-op's green route on
 {{REASONED_KIMI_K3_1_PRO_CO_OP_GREEN_OFF_REASONED}} of
-{{REASONED_KIMI_K3_1_PRO_CO_OP_GREEN_OFF}}, so on those tasks the two routes did
-different work. With reasoning on, the two returned reasoning on
+{{REASONED_KIMI_K3_1_PRO_CO_OP_GREEN_OFF}}; with reasoning on, the two returned reasoning on
 {{REASONED_KIMI_K3_1_PRO_OPENROUTER_ON_REASONED}} of {{REASONED_KIMI_K3_1_PRO_OPENROUTER_ON}}
 and {{REASONED_KIMI_K3_1_PRO_CO_OP_GREEN_ON_REASONED}} of
-{{REASONED_KIMI_K3_1_PRO_CO_OP_GREEN_ON}} calls. The scores still cover
-every task: {{GREEN_OR_KIMI_K3_1_PRO_SCORE_A}} on OpenRouter against
-{{GREEN_OR_KIMI_K3_1_PRO_SCORE_B}} on the co-op route.
+{{REASONED_KIMI_K3_1_PRO_CO_OP_GREEN_ON}} calls. For {{THIN_INSIDE_MODEL}}, with reasoning
+turned off, the co-op's TEE route returned reasoning on
+{{REASONED_GLM_5_3_CO_OP_TEE_OFF_REASONED}} of {{REASONED_GLM_5_3_CO_OP_TEE_OFF}} calls
+and its green route on {{REASONED_GLM_5_3_CO_OP_GREEN_OFF_REASONED}} of
+{{REASONED_GLM_5_3_CO_OP_GREEN_OFF}}; with reasoning on, the two returned reasoning on
+{{REASONED_GLM_5_3_CO_OP_TEE_ON_REASONED}} of {{REASONED_GLM_5_3_CO_OP_TEE_ON}} and
+{{REASONED_GLM_5_3_CO_OP_GREEN_ON_REASONED}} of {{REASONED_GLM_5_3_CO_OP_GREEN_ON}} calls.
+The scores still cover every task both routes completed:
+{{THIN_COOP_SCORE_A}} on OpenRouter against {{THIN_COOP_SCORE_B}} on the co-op's green
+route for {{THIN_COOP_MODEL}}, and {{THIN_INSIDE_SCORE_A}} on the co-op's green route
+against {{THIN_INSIDE_SCORE_B}} on its TEE route for {{THIN_INSIDE_MODEL}}.
 
 ## What calls paid against the list price {#sec:paid}
 
 Each call's payment is set against what its tokens would cost at the route's listed
-price ([@eq:paid]) in [@fig:paid-vs-list] and [@tbl:paid]. Calls that read cached input are
-left out, since a cache discount would lower the ratio, and so is {{COOP_PAID_HELD}} held
-for a private report to the co-op ([@sec:limits]).
+price ([@eq:paid]) in [@fig:paid-vs-list] and [@tbl:paid]. {{COOP_PAID_HELD_EXCLUDE}}
 
 ![What each call paid divided by its tokens at the route's listed price, one row per route grouped by model, on a logarithmic axis with a line at parity. Dots are medians; bars span every call compared. Enclave routes are diamonds, and dated OpenRouter snapshots are hollow.](../../output/figures/fig_paid_vs_list.png){#fig:paid-vs-list width=96%}
 
@@ -136,17 +170,55 @@ routes served by more than one endpoint, the median endpoint's list price ranges
 {{OR_MEDIAN_IN_MULT_MIN}} to {{OR_MEDIAN_IN_MULT_MAX}} of the headline for input and
 from {{OR_MEDIAN_OUT_MULT_MIN}} to {{OR_MEDIAN_OUT_MULT_MAX}} for output; on
 {{OR_PAID_BELOW_MEDIAN}} of those routes the median call paid a smaller multiple of the
-headline than the median endpoint charged for both input and output tokens. All
-{{OR_SINGLE_ENDPOINT_ROUTES}} OpenRouter routes with one endpoint (the three `:tee`
-routes and Qwen3.5 122B) paid the listed price on every call compared. OpenRouter's
-generation record names the provider that served each call and the endpoint listing
-gives each endpoint's price, but the study harness did not save those records, so the
-archived run cannot separate which endpoint served a call from what that endpoint
-charged; @sec:attribution and @sec:limits describe the record a later run needs.
+headline than the median endpoint charged for both input and output tokens. The
+{{OR_SINGLE_ENDPOINT_ROUTES}} OpenRouter routes with one endpoint are the three `:tee`
+routes and Qwen3.5 122B; the `:tee` routes paid the listed price on every call compared,
+and Qwen3.5 122B completed no calls under ZDR (@sec:routes). OpenRouter's generation
+record names the provider that served each call and the endpoint listing gives each
+endpoint's price; @sec:providers uses the provider and endpoint snapshot recorded in
+this run to separate which endpoint served a call from what that endpoint charged.
 
 {{TABLE_PAID}}
 
 : Paid divided by list price per call, without cached calls or the held call: median, range, and how many calls paid below or above list. {#tbl:paid}
+
+## Serving providers and endpoint prices {#sec:providers}
+
+The study recorded the provider that served each OpenRouter turn (@sec:attribution).
+Across {{OR_PROV_CALLS}} successful OpenRouter calls, {{OR_PROV_ATTRIBUTED}} carried a
+provider ({{OR_PROV_UNATTRIBUTED}} did not) and were served by {{OR_PROV_DISTINCT}}
+providers over {{OR_PROV_TURNS}} assistant turns; {{OR_PROV_MULTI}} calls changed
+provider between turns, and omp recorded {{OR_PROV_FALLBACKS}} model or provider
+fallback events. Individual routes used from {{OR_PROV_MIN_PER_ROUTE}} to
+{{OR_PROV_MAX_PER_ROUTE}} providers ([@fig:providers]); the widest was
+{{OR_PROV_WIDEST_MODEL}} on the {{OR_PROV_WIDEST_ROUTE}} route with
+{{OR_PROV_WIDEST_N}} providers ({{OR_PROV_WIDEST_TOP}}). Across all attributed turns,
+{{OR_PROV_TOP_PROVIDER}} served the largest share, {{OR_PROV_TOP_SHARE}}. Turn counts
+by matched endpoint quantization were: {{OR_PROV_QUANT_MIX}}.
+
+![Share of each OpenRouter route's attributed assistant turns served by each provider. One stacked horizontal bar per route, grouped by model; provider segments are colored and labeled with name and share where wide enough, smaller providers share a gray segment, and a legend names the largest providers.](../../output/figures/fig_providers.png){#fig:providers width=100%}
+
+{{TABLE_PROVIDER_MIX}}
+
+: OpenRouter turns and distinct serving providers per route, the main providers by turn share, and matched endpoint quantizations. {#tbl:provider-mix}
+
+What a call paid against the headline is mostly a statement about which endpoint
+OpenRouter picked. For non-cached turns, the median call paid {{OR_PROV_HEADLINE_MEDIAN}}
+of the route headline (range {{OR_PROV_HEADLINE_RANGE}}), while the listed endpoint
+prices for the same tokens ranged from {{OR_PROV_ENDPOINT_MULT_MIN}} to
+{{OR_PROV_ENDPOINT_MULT_MAX}} of the headline (median {{OR_PROV_ENDPOINT_MULT_MEDIAN}}).
+Against the serving provider's listed endpoint price for those same tokens, the median
+call paid {{OR_PROV_ENDPOINT_MEDIAN}} (range {{OR_PROV_ENDPOINT_RANGE}}), and the
+billed cost matched a listed endpoint price on {{OR_PROV_MATCHED}} of
+{{OR_PROV_NONCACHED}} non-cached turns ({{OR_PROV_MATCHED_PCT}}). Thus the route-level
+price variation comes from endpoint selection; within an endpoint, the bill tracks that
+endpoint's listed price.
+
+![What OpenRouter calls paid against the route headline price and against the serving endpoint's list price. Left: per route, a gray bar spans the cheapest to dearest listed endpoint multiple of the headline for the call's tokens, an orange tick marks the median listed endpoint multiple, and a route-styled marker marks the median call paid as a multiple of the headline, on a logarithmic axis at parity. Right: a bar spans the range and a marker the median of paid divided by the serving provider's listed endpoint price for the same tokens, on an axis centered at parity.](../../output/figures/fig_endpoint_prices.png){#fig:endpoint-prices width=100%}
+
+{{TABLE_PROVIDER_PRICES}}
+
+: Per OpenRouter route: median paid against the headline, listed endpoint multiples of the headline, median paid against the serving endpoint's list price, and how many non-cached turns matched a listed endpoint price. {#tbl:provider-prices}
 
 ## Baskets per allowance {#sec:baskets}
 

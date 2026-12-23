@@ -20,6 +20,14 @@ read, OpenRouter listed {{OR_MODELS}} models from {{OR_PROVIDERS}} providers, wi
 {{OR_TEE_VARIANTS}} `:tee` variants. Its endpoints for these models differ in price and
 in numeric precision; the co-op does not publish its upstreams' precision.
 
+OpenRouter calls in this run were made under account settings enforcing zero data
+retention (ZDR), so its router selected only among ZDR-eligible endpoints. That
+narrowed the marketplace: of the {{OR_ZDR_LISTED_ENDPOINTS}} endpoints listed for these
+OpenRouter routes, {{OR_ZDR_ELIGIBLE_ENDPOINTS}} ({{OR_ZDR_ELIGIBLE_PCT}}) were
+ZDR-eligible. {{ZDR_ROUTE_MODEL}}'s only listed OpenRouter endpoint did not qualify, so
+its OpenRouter route completed no calls, leaving {{OR_PROV_UNAVAILABLE}} OpenRouter
+route with no data and its comparison with no ratios.
+
 {{TABLE_PRICES}}
 
 : List prices in US dollars per million tokens. Endpoint medians apply to OpenRouter routes only. {#tbl:prices}

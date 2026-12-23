@@ -19,7 +19,7 @@ ln -s "$PWD" "$template/projects/working/$(basename "$PWD")"
 python3 scripts/report/build.py --template-root "$template"
 ```
 
-The build checks sources, generates five body plots and the cover, hydrates tokens, registers figures with alt text, and invokes the Template PDF stage. It copies the rendered PDF to the tracked [archive filename](../output/pdf/inference-coop-study.pdf), checks the result, and writes the [stamp](../output/pdf/inference-coop-study.json) after the checks pass. Figure and hydration output under `output/` is generated. The public archive can verify its public render inputs and run the included output checks. Checking against private answer sentences requires the original receipts.
+The build checks sources, generates eight body plots and the cover, hydrates tokens, registers figures with alt text, and invokes the Template PDF stage. It copies the rendered PDF to the tracked [archive filename](../output/pdf/inference-coop-study.pdf), checks the result, and writes the [stamp](../output/pdf/inference-coop-study.json) after the checks pass. Figure and hydration output under `output/` is generated. The public archive can verify its public render inputs and run the included output checks. Checking against private answer sentences requires the original receipts.
 
 ## Template output validation
 
