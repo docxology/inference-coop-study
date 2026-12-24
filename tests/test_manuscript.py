@@ -299,6 +299,35 @@ class TestFacts(unittest.TestCase):
         self.assertEqual(manuscript.count_words(2, "call"), "two calls")
         self.assertEqual(manuscript.count_words(1200, "call"), "1,200 calls")
 
+    def test_endpoint_multiple_tokens_use_distribution_extremes(self) -> None:
+        low = float(self.tokens["OR_PROV_ENDPOINT_MULT_MIN"].rstrip("×"))
+        median = float(self.tokens["OR_PROV_ENDPOINT_MULT_MEDIAN"].rstrip("×"))
+        high = float(self.tokens["OR_PROV_ENDPOINT_MULT_MAX"].rstrip("×"))
+        self.assertLess(low, median)
+        self.assertLess(median, high)
+
+    def test_deepseek_paid_tokens_match_archived_medians(self) -> None:
+        paid = self.facts["paid_vs_list"]
+        plain = paid["openrouter/deepseek/deepseek-v4.1-flash"]["median"]
+        snapshot = paid["openrouter/deepseek/deepseek-v4.1-flash-1017"]["median"]
+        self.assertEqual(self.tokens["OR_PAID_DEEPSEEK_PLAIN"], f"{plain:.2f}×")
+        self.assertEqual(self.tokens["OR_PAID_DEEPSEEK_SNAPSHOT"], f"{snapshot:.2f}×")
+        self.assertGreater(snapshot, 1)
+        self.assertLess(plain, 1)
+
+    def test_single_endpoint_and_tee_claims_match_archived_routes(self) -> None:
+        self.assertEqual(self.tokens["OR_SINGLE_ENDPOINT_ROUTES"], "3")
+        self.assertEqual(self.tokens["OR_SINGLE_ENDPOINT_AT_LIST"], "2")
+        self.assertEqual(self.tokens["OR_SINGLE_ENDPOINT_TEE_MODELS"], "DeepSeek V4.1 Flash and GLM 5.3 Flash")
+        self.assertEqual(self.tokens["OR_SINGLE_ENDPOINT_OTHER_MODELS"], "Qwen3.5 122B")
+        self.assertEqual(self.tokens["OR_TEE_MULTI_MODEL"], "Gemma 4 31B")
+        self.assertEqual(self.tokens["OR_TEE_MULTI_ENDPOINTS"], "3")
+
+    def test_introduction_does_not_claim_a_relative_pilot_date(self) -> None:
+        intro = (ROOT / "docs/manuscript/01_introduction.md").read_text(encoding="utf-8")
+        self.assertNotIn("day before", intro)
+        self.assertIn("{{PILOT_DATE}}", intro)
+
     def test_facts_missing_a_block_fail_loudly(self) -> None:
         with self.assertRaises(KeyError):
             manuscript.report_facts({"design": {}})
