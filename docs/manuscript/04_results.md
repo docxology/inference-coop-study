@@ -55,7 +55,7 @@ Inside the co-op, choosing the Tinfoil enclave route over the green route cost
 OpenRouter, the `:tee` route cost {{OR_TEE_STD_COST_MIN}} ({{OR_TEE_STD_COST_MIN_MODEL}})
 to {{OR_TEE_STD_COST_MAX}} ({{OR_TEE_STD_COST_MAX_MODEL}}) as much as the ordinary one.
 The high end sets DeepSeek V4.1 Flash's enclave route against the dated snapshot
-`deepseek-v4.1-flash-1017`, whose calls paid {{OR_PAID_MIN}} of its listed price, so it
+`deepseek-v4.1-flash-1017`, whose calls paid {{OR_PAID_DEEPSEEK_SNAPSHOT}} of its listed price, so it
 measures how cheap that snapshot's endpoints were as much as what the enclave costs.
 
 ## Time {#sec:time}
@@ -163,17 +163,21 @@ The co-op billed its listed price: the median call paid the list price on
 
 OpenRouter's headline price is not what a call pays. Per route, the median call paid
 from {{OR_PAID_MIN}} ({{OR_PAID_MIN_ROUTE}}) to {{OR_PAID_MAX}} ({{OR_PAID_MAX_ROUTE}})
-of the listed price. The two DeepSeek ids show the spread: the plain id lists a lower
-price than the dated snapshot ([@tbl:prices]), yet its calls paid above that price,
-while the snapshot's calls paid below theirs. Of the {{OR_MULTI_ROUTES}} OpenRouter
+of the listed price. The two DeepSeek ids show the spread: the plain id lists a higher
+price than the dated snapshot ([@tbl:prices]), yet its calls paid
+{{OR_PAID_DEEPSEEK_PLAIN}} of list, while the snapshot's calls paid
+{{OR_PAID_DEEPSEEK_SNAPSHOT}}. Of the {{OR_MULTI_ROUTES}} OpenRouter
 routes served by more than one endpoint, the median endpoint's list price ranges from
 {{OR_MEDIAN_IN_MULT_MIN}} to {{OR_MEDIAN_IN_MULT_MAX}} of the headline for input and
 from {{OR_MEDIAN_OUT_MULT_MIN}} to {{OR_MEDIAN_OUT_MULT_MAX}} for output; on
 {{OR_PAID_BELOW_MEDIAN}} of those routes the median call paid a smaller multiple of the
 headline than the median endpoint charged for both input and output tokens. The
-{{OR_SINGLE_ENDPOINT_ROUTES}} OpenRouter routes with one endpoint are the three `:tee`
-routes and Qwen3.5 122B; the `:tee` routes paid the listed price on every call compared,
-and Qwen3.5 122B completed no calls under ZDR (@sec:routes). OpenRouter's generation
+{{OR_SINGLE_ENDPOINT_ROUTES}} OpenRouter routes with one endpoint are the `:tee`
+routes for {{OR_SINGLE_ENDPOINT_TEE_MODELS}} together with
+{{OR_SINGLE_ENDPOINT_OTHER_MODELS}}; the {{OR_SINGLE_ENDPOINT_AT_LIST}} single-endpoint
+`:tee` routes paid the listed price on every call compared, while the `:tee` route for
+{{OR_TEE_MULTI_MODEL}} lists {{OR_TEE_MULTI_ENDPOINTS}} endpoints, and
+{{OR_SINGLE_ENDPOINT_OTHER_MODELS}} completed no calls under ZDR (@sec:routes). OpenRouter's generation
 record names the provider that served each call and the endpoint listing gives each
 endpoint's price; @sec:providers uses the provider and endpoint snapshot recorded in
 this run to separate which endpoint served a call from what that endpoint charged.

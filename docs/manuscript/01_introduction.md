@@ -29,5 +29,5 @@ The question here is practical: for the same weights, on the same tasks, what do
 route charge per call, how long does it take, and does the answer change? The study
 holds the harness, the tasks and the order of calls fixed and varies only the route
 (@sec:method). It reports price, time and scores, and which route leads on each
-(@sec:results), a smaller pilot run the day before (@sec:pilot), what the numbers do and do not support (@sec:discussion), and its
+(@sec:results), a smaller pilot run on {{PILOT_DATE}} (@sec:pilot), what the numbers do and do not support (@sec:discussion), and its
 limits (@sec:limits). It does not measure energy, emissions or attestation.

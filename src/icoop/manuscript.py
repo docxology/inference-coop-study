@@ -639,6 +639,21 @@ def list_price_tokens(f: dict[str, Any]) -> dict[str, str]:
         1 for r in multi if r["model"] in paid
         and paid[r["model"]]["median"] < r["median_in"] / r["in"]
         and paid[r["model"]]["median"] < r["median_out"] / r["out"])
+    single_at_list_names = sorted({r["set"] for r in single_at_list if r["route"] == "OpenRouter TEE"})
+    other_single_names = sorted({r["set"] for r in single if r["route"] != "OpenRouter TEE"})
+    tee_multi = [r for r in price.values() if r["side"] == "openrouter"
+                 and r["route"] == "OpenRouter TEE" and (r.get("endpoints") or 0) > 1]
+    deepseek = [r for r in price.values() if r["side"] == "openrouter"
+                and r["set"] == "DeepSeek V4.1 Flash" and (r.get("endpoints") or 0) > 1
+                and r["model"] in paid]
+    snapshot = next((r for r in deepseek if re.search(r"-\d{4}$", r["model"])), None)
+    plain = next((r for r in deepseek if r is not snapshot), None)
+
+    def names(items: list[str]) -> str:
+        if not items:
+            return "none"
+        return items[0] if len(items) == 1 else ", ".join(items[:-1]) + " and " + items[-1]
+
     return {"LIST_PAIRS": num(len(pairs)),
             "LIST_ABOVE_IN": num(sum(1 for b, a in pairs if b["in"] > a["in"])),
             "LIST_ABOVE_OUT": num(sum(1 for b, a in pairs if b["out"] > a["out"])),
@@ -650,8 +665,15 @@ def list_price_tokens(f: dict[str, Any]) -> dict[str, str]:
             "OR_MEDIAN_OUT_MULT_MIN": x(min(out_mult)) if out_mult else "—",
             "OR_MEDIAN_OUT_MULT_MAX": x(max(out_mult)) if out_mult else "—",
             "OR_PAID_BELOW_MEDIAN": num(paid_below_median),
+            "OR_PAID_DEEPSEEK_PLAIN": x(paid[plain["model"]]["median"]) if plain else "—",
+            "OR_PAID_DEEPSEEK_SNAPSHOT": x(paid[snapshot["model"]]["median"]) if snapshot else "—",
             "OR_SINGLE_ENDPOINT_ROUTES": num(len(single)),
-            "OR_SINGLE_ENDPOINT_AT_LIST": num(len(single_at_list))}
+            "OR_SINGLE_ENDPOINT_AT_LIST": num(len(single_at_list)),
+            "OR_SINGLE_ENDPOINT_TEE_MODELS": names(single_at_list_names),
+            "OR_SINGLE_ENDPOINT_OTHER_MODELS": names(other_single_names),
+            "OR_TEE_MULTI_MODEL": names(sorted({r["set"] for r in tee_multi})),
+            "OR_TEE_MULTI_ENDPOINTS": (num(max((r.get("endpoints") or 0) for r in tee_multi))
+                                       if tee_multi else "—")}
 
 
 def bootstrap_tokens(f: dict[str, Any]) -> dict[str, str]:
@@ -778,9 +800,9 @@ def provider_tokens(f: dict[str, Any]) -> dict[str, str]:
         "OR_PROV_ENDPOINT_RANGE": dist_range(totals.get("paid_vs_endpoint_list"), places=3),
         "OR_PROV_HEADLINE_MEDIAN": dist(totals.get("paid_vs_headline")),
         "OR_PROV_HEADLINE_RANGE": dist_range(totals.get("paid_vs_headline")),
-        "OR_PROV_ENDPOINT_MULT_MEDIAN": dist(totals.get("endpoint_median_multiple")),
-        "OR_PROV_ENDPOINT_MULT_MIN": dist(totals.get("endpoint_min_multiple")),
-        "OR_PROV_ENDPOINT_MULT_MAX": dist(totals.get("endpoint_max_multiple")),
+        "OR_PROV_ENDPOINT_MULT_MEDIAN": dist(totals.get("endpoint_median_multiple"), "median"),
+        "OR_PROV_ENDPOINT_MULT_MIN": dist(totals.get("endpoint_min_multiple"), "min"),
+        "OR_PROV_ENDPOINT_MULT_MAX": dist(totals.get("endpoint_max_multiple"), "max"),
         "OR_PROV_MIN_PER_ROUTE": num(min(per_route)),
         "OR_PROV_MAX_PER_ROUTE": num(max(per_route)),
         "OR_PROV_TOP_PROVIDER": top_provider,
