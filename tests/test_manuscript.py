@@ -27,7 +27,7 @@ class ScratchReport(unittest.TestCase):
         self.root = Path(self._tmp.name)
         for rel in ("docs/manuscript", "docs/study/data", "scripts/report"):
             shutil.copytree(ROOT / rel, self.root / rel, ignore=shutil.ignore_patterns("__pycache__"))
-        for rel in ("VERSION", "src/icoop/manuscript.py"):
+        for rel in ("VERSION", "src/icoop/manuscript.py", "src/icoop/design.py"):
             (self.root / rel).parent.mkdir(parents=True, exist_ok=True)
             shutil.copyfile(ROOT / rel, self.root / rel)
 
@@ -143,6 +143,19 @@ class TestStamp(ScratchReport):
         self.stamped()
         self.section("# Planted\n\nA new paragraph.\n")
         self.assertIn("older than its sources", " ".join(manuscript.check_stamp(self.root)))
+
+    def test_design_edit_makes_the_pdf_stale(self) -> None:
+        # The study design builds the route headers in the PDF, so its bytes are part of the stamp.
+        self.stamped()
+        path = self.root / "src/icoop/design.py"
+        text = path.read_text(encoding="utf-8")
+        self.assertIn('"co-op green"', text)
+        path.write_text(text.replace('"co-op green"', '"co-op greenX"', 1), encoding="utf-8")
+        self.assertIn("older than its sources", " ".join(manuscript.check_stamp(self.root)))
+
+    def test_source_inventory_includes_the_design_module(self) -> None:
+        names = {p.relative_to(self.root).as_posix() for p in manuscript.source_files(self.root)}
+        self.assertIn("src/icoop/design.py", names)
 
     def test_replaced_pdf_fails(self) -> None:
         self.stamped()
@@ -331,6 +344,46 @@ class TestFacts(unittest.TestCase):
     def test_facts_missing_a_block_fail_loudly(self) -> None:
         with self.assertRaises(KeyError):
             manuscript.report_facts({"design": {}})
+
+    def tokens_with(self, change) -> dict[str, str]:
+        full = json.loads((ROOT / manuscript.DATA / "facts.json").read_text(encoding="utf-8"))
+        change(full)
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            shutil.copytree(ROOT / "docs", root / "docs", ignore=shutil.ignore_patterns("__pycache__"))
+            shutil.copy(ROOT / "VERSION", root / "VERSION")
+            (root / manuscript.DATA / "facts.json").write_text(json.dumps(full), encoding="utf-8")
+            return manuscript.tokens(root)
+
+    def test_reasoned_tokens_do_not_collide_across_routes(self) -> None:
+        # Two DeepSeek OpenRouter ids share a set and route; distinct counts must not overwrite.
+        def change(full: dict) -> None:
+            rows = [r for r in full["reasoned"]
+                    if r["set"] == "DeepSeek V4.1 Flash" and r["route"] == "OpenRouter"]
+            self.assertEqual(len(rows), 2)
+            rows[0].update(off=70, off_reasoned=1, on=11, on_reasoned=2)
+            rows[1].update(off=60, off_reasoned=3, on=10, on_reasoned=4)
+        tokens = self.tokens_with(change)
+        plain = "REASONED_DEEPSEEK_V4_1_FLASH_OPENROUTER_DEEPSEEK_V4_1_FLASH"
+        snapshot = "REASONED_DEEPSEEK_V4_1_FLASH_OPENROUTER_DEEPSEEK_V4_1_FLASH_1017"
+        self.assertEqual(tokens[f"{plain}_OFF_REASONED"], "1")
+        self.assertEqual(tokens[f"{plain}_ON_REASONED"], "2")
+        self.assertEqual(tokens[f"{snapshot}_OFF_REASONED"], "3")
+        self.assertEqual(tokens[f"{snapshot}_ON_REASONED"], "4")
+
+    def test_cache_discount_claim_follows_gemma_cached_counts(self) -> None:
+        def zero(full: dict) -> None:
+            for c in full["cached"]:
+                if c["set"] == "Gemma 4 31B":
+                    c["cached"] = 0
+        note = self.tokens_with(zero)["CACHE_DISCOUNT_NOTE"]
+        self.assertIn("not affected by a cache discount", note)
+        self.assertNotIn("may partly reflect", note)
+
+        def nonzero(full: dict) -> None:
+            next(c for c in full["cached"] if c["set"] == "Gemma 4 31B"
+                 and c["route"] == design.OR_TEE).update(cached=74)
+        self.assertIn("may partly reflect the discount", self.tokens_with(nonzero)["CACHE_DISCOUNT_NOTE"])
 
     def test_a_wrapped_name_is_not_a_typed_number(self) -> None:
         name = next(s for s in design.SETS if " " in s and any(c.isdigit() for c in s))

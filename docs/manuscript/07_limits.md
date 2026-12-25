@@ -37,13 +37,8 @@
   cached input. Outside the multi-turn exploration task, which reads its own earlier
   turns from cache by design, {{CACHED_SINGLE}} of {{SINGLE_CALLS}} successful calls
   read cached input, most of them on {{CACHED_MOSTLY_ROUTES}} routes ([@tbl:cache]).
-  Billed cost includes any cache discount. Both gpt-oss-120b routes cached heavily, and
-  Gemma 4 31B's OpenRouter TEE route read cached input on
-  {{CACHE_GEMMA_4_31B_OPENROUTER_TEE_CACHED}} of {{CACHE_GEMMA_4_31B_OPENROUTER_TEE_CALLS}}
-  single-turn calls against {{CACHE_GEMMA_4_31B_OPENROUTER_CACHED}} of
-  {{CACHE_GEMMA_4_31B_OPENROUTER_CALLS}} on its ordinary route, so that model's cost
-  ratio inside OpenRouter ({{OR_TEE_STD_GEMMA_4_31B_COST}}) may partly reflect the
-  discount. The paid-versus-list figures leave cached calls out.
+  Billed cost includes any cache discount. Both gpt-oss-120b routes cached heavily.
+  {{CACHE_DISCOUNT_NOTE}} The paid-versus-list figures leave cached calls out.
 - **Small samples.** Each cell that completed calls has {{CELL_MIN}} to {{CELL_MAX}}
   successful calls, from one host over a few hours. Time ratios within {{NOISE_RATIO}} of parity are read as
   noise unless they repeat across tasks.

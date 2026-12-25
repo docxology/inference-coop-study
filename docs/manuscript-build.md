@@ -9,7 +9,7 @@ bash scripts/gate.sh
 python3 bin/icoop manuscript --check --release
 ```
 
-The gate uses Python's standard library. It runs the tests, checks numeric-token use and version agreement, and checks the tracked PDF and stamp. The stamp records the PDF's SHA-256, the digest of the files selected by [the source inventory](../src/icoop/manuscript.py), and the Template commit reported by the build. The source inventory includes the manuscript tree, study data, report scripts, `VERSION` and the manuscript module. The native gate compares the PDF and source digests.
+The gate uses Python's standard library. It runs the tests, checks numeric-token use and version agreement, and checks the tracked PDF and stamp. The stamp records the PDF's SHA-256, the digest of the files selected by [the source inventory](../src/icoop/manuscript.py), and the Template commit reported by the build. The source inventory includes the manuscript tree, study data, report scripts, `VERSION`, the manuscript module and the study design module. The native gate compares the PDF and source digests.
 
 To rebuild, use a prepared [Template checkout at 6f10881c97ff](https://github.com/docxology/template/tree/6f10881c97ffe8954b84c82951fb804b545b595d) with its Python environment and Matplotlib, plus Pandoc, LaTeX and Poppler on `PATH`. From this repository, set `template` to the absolute path of that checkout and create the project link once.
 
