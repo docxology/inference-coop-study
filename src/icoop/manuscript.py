@@ -34,7 +34,7 @@ STAMP = Path("output/pdf/inference-coop-study.json")
 NOT_SECTIONS = {"README.md", "AGENTS.md", "preamble.md"}
 # Files whose bytes decide what the PDF says. The rendered tree under output/ is derived.
 SOURCE_GLOBS = ("docs/manuscript/**/*", "docs/study/data/*", "scripts/report/*.py", "VERSION")
-SOURCE_FILES = ("src/icoop/manuscript.py",)
+SOURCE_FILES = ("src/icoop/manuscript.py", "src/icoop/design.py")
 
 TOKEN_RE = re.compile(r"\{\{([A-Z][A-Z0-9_]*)\}\}")
 
@@ -487,6 +487,8 @@ def tokens(root: Path) -> dict[str, str]:
     # Whether each route returned reasoning with thinking off and on: this explains the thin comparison.
     for h in f["reasoned"]:
         k = f"REASONED_{slug(h['set'])}_{slug(h['route'])}"
+        if len([o for o in f["reasoned"] if o["set"] == h["set"] and o["route"] == h["route"]]) > 1:
+            k += f"_{slug(h['model'].rsplit('/', 1)[1])}"
         out.update({f"{k}_OFF": num(h["off"]), f"{k}_OFF_REASONED": num(h["off_reasoned"]),
                     f"{k}_ON": num(h["on"]), f"{k}_ON_REASONED": num(h["on_reasoned"])})
 
@@ -501,6 +503,20 @@ def tokens(root: Path) -> dict[str, str]:
         if len([o for o in cached if o["set"] == c["set"] and o["route"] == c["route"]]) > 1:
             k += f"_{slug(c['model'].rsplit('/', 1)[1])}"
         out.update({f"{k}_CACHED": num(c["cached"]), f"{k}_CALLS": num(c["calls"])})
+    # Whether Gemma 4 31B's OpenRouter cost ratio can carry a cache discount follows from its own
+    # cached counts: a route that read no cached input must not be described as discounted.
+    gemma_tee = next(c for c in cached if c["set"] == "Gemma 4 31B" and c["route"] == study_design.OR_TEE)
+    gemma_std = next(c for c in cached if c["set"] == "Gemma 4 31B" and c["route"] == study_design.STANDARD)
+    if gemma_tee["cached"] or gemma_std["cached"]:
+        out["CACHE_DISCOUNT_NOTE"] = (
+            f"Gemma 4 31B's OpenRouter TEE route read cached input on {num(gemma_tee['cached'])} of "
+            f"{num(gemma_tee['calls'])} single-turn calls against {num(gemma_std['cached'])} of "
+            f"{num(gemma_std['calls'])} on its ordinary route, so that model's cost ratio inside OpenRouter "
+            f"({out['OR_TEE_STD_GEMMA_4_31B_COST']}) may partly reflect the discount.")
+    else:
+        out["CACHE_DISCOUNT_NOTE"] = (
+            f"Neither Gemma 4 31B OpenRouter route read cached input, so that model's cost ratio inside "
+            f"OpenRouter ({out['OR_TEE_STD_GEMMA_4_31B_COST']}) is not affected by a cache discount.")
 
     out.update(tables(f, routes))
     out.update(task_cost_table(root, f, routes))
