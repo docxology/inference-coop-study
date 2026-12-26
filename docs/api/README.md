@@ -1,5 +1,8 @@
 # Archive interfaces
 
+> This page is the detailed command and code reference. See [index.md](index.md)
+> for the compact API index, including the standard compliance tooling.
+
 The public archive exposes local report and attribution commands. It contains no HTTP service, provider client, or copy of the OMP harness that collected the observations.
 
 ## CLI

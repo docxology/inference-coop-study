@@ -4,6 +4,19 @@ The report's versions, newest first. A version is the date it was released, as
 `YYYY.MM.DD`; `VERSION`, `docs/manuscript/config.yaml` and the archive's `CITATION.cff`
 carry the same one. The public archive carries this file as `CHANGELOG.md`.
 
+## Unreleased
+
+- Adopted the docxology public-repository standard: `pyproject.toml`,
+  `compliance_profile.yaml`, `codemeta.json`, `CONTRIBUTING.md`, `run.sh`,
+  documentation tree (`docs/documentation-index.md`,
+  `docs/repository-standard.md`, `docs/verification.md`, `docs/guides/`,
+  `docs/api/index.md`, `docs/releases/`), SHA-pinned CI workflow, and
+  repository-standard contract tests.
+- `docs/manuscript/config.yaml` now lists the twelve placeholder-free hydrated
+  sections under `docs/manuscript/resolved/`, synced from the token-bearing
+  sources with `scripts/report/sync_resolved.py`. Token sources are preserved;
+  the tracked PDF and its refreshed stamp are unchanged in content.
+
 ## 2026.12.22
 
 A re-run with OpenRouter serving-provider attribution. The study keeps the same tasks,

@@ -14,6 +14,7 @@ open-weight models on green, enclave and marketplace routes.
 - **Source:** <https://github.com/docxology/inference-coop-study>
 - **How to cite:** [CITATION.cff](CITATION.cff)
 - **Documentation:** [Study data, local commands and manuscript build](docs/README.md)
+- **Repository standard:** [Verification record](docs/verification.md), [standard compliance and resolved manuscript layout](docs/repository-standard.md)
 
 ## What it finds
 

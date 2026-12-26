@@ -8,3 +8,5 @@ output/*
 output/pdf/*
 !output/pdf/inference-coop-study.pdf
 !output/pdf/inference-coop-study.json
+output/manuscript/
+.pytest_cache/
