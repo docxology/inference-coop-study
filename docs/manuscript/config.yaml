@@ -34,6 +34,20 @@ authors:
     orcid: "0000-0001-6232-9096"
     corresponding: true
 
+files:
+  - resolved/00_abstract.md
+  - resolved/01_introduction.md
+  - resolved/02_routes.md
+  - resolved/03_method.md
+  - resolved/04_results.md
+  - resolved/05_pilot.md
+  - resolved/06_discussion.md
+  - resolved/07_limits.md
+  - resolved/08_reproduction.md
+  - resolved/99_references.md
+  - resolved/S01_route_ids.md
+  - resolved/S02_task_cost.md
+
 publication:
   release_status: "unreleased"
   intended_version: "2026.12.22"

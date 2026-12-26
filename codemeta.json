@@ -1,0 +1,23 @@
+{
+  "@context": "https://doi.org/10.5063/schema/codemeta-2.0",
+  "@type": "SoftwareSourceCode",
+  "name": "Inference Cooperative and OpenRouter: Price and Performance Analysis of the Same Open-Weight Models on Green, Enclave, and Marketplace Routes",
+  "description": "Report archive and reproducible build comparing Inference Cooperative and OpenRouter prices, model time, and scores for the same open-weight models on green, enclave, and marketplace routes.",
+  "version": "2026.12.22",
+  "license": [
+    "https://spdx.org/licenses/MIT.html",
+    "https://spdx.org/licenses/CC-BY-4.0.html"
+  ],
+  "codeRepository": "https://github.com/docxology/inference-coop-study",
+  "author": [
+    {
+      "@type": "Person",
+      "givenName": "Daniel Ari",
+      "familyName": "Friedman",
+      "@id": "https://orcid.org/0000-0001-6232-9096"
+    }
+  ],
+  "dateModified": "2026-12-26",
+  "identifier": "https://doi.org/10.5281/zenodo.25554775",
+  "notes": "Code (bin/, src/, scripts/, tests/) is MIT; report text, figures, and data are CC-BY-4.0."
+}

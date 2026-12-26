@@ -1,0 +1,39 @@
+standard: docxology-public-repository-standard
+standard_version: "0.1.0"
+inherits: docxology/template
+
+language: python
+layout:
+  package_root: src/icoop
+  package: icoop
+  cli: bin/icoop
+  study_code: src/icoop/
+  tests: tests/ (unittest; Python standard library only)
+versioning:
+  scheme: calver
+  current: "2026.12.22"
+  sources:
+    - pyproject.toml
+    - src/icoop/__init__.py
+    - CITATION.cff
+    - CHANGELOG.md
+    - VERSION
+    - docs/manuscript/config.yaml (paper.version and publication.intended_version)
+manifest:
+  package_manifest: pyproject.toml
+  dependencies: "none (Python standard library only)"
+manuscript:
+  token_sources: "docs/manuscript/*.md (contain {{TOKEN}} placeholders by design)"
+  resolved_sections: "docs/manuscript/resolved/*.md (hydrated copies listed in config.yaml files; no placeholders)"
+  config_files_are: "docs/manuscript/resolved/*.md"
+  hydration:
+    command: "TEMPLATE_REPO_ROOT=<template checkout> <template venv python> scripts/report/hydrate.py"
+    output: "output/manuscript/ (ignored) -> copy with scripts/report/sync_resolved.py"
+  stamp: "output/pdf/inference-coop-study.json binds the tracked PDF to docs/manuscript/** sources; refresh with bin/icoop manuscript --stamp <template commit> only when manuscript content/inputs are unchanged"
+tests:
+  minimum_test_files: 1
+  command: "PYTHONPATH=src python3 -m unittest discover -s tests -t ."
+license: >-
+  Code (bin/, src/, scripts/, tests/) is MIT (LICENSE); report text, figures,
+  and data are CC-BY-4.0 (LICENSE-CC-BY-4.0.md). CITATION.cff records the
+  report/data license CC-BY-4.0.
