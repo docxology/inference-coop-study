@@ -5,6 +5,11 @@ import argparse, hashlib, html, json, os, re, shutil, subprocess, sys
 from pathlib import Path
 import yaml
 
+if __package__:
+    from .report.sync_resolved import rebase_figure_links
+else:
+    from report.sync_resolved import rebase_figure_links
+
 MANUSCRIPT_DIR = Path("docs/manuscript")
 DEFAULT_OUTPUT_DIR = Path("output/manuscript")
 RENDER_SCHEMA = "docxology-manuscript-render/2"
@@ -110,7 +115,10 @@ def render_manuscript(root: Path, output_dir=None, formats=("md", "html", "pdf")
     config = _load_config(root); base = root / MANUSCRIPT_DIR; names, _ = _listed(root, config)
     paper = config["paper"]; title = str(paper["title"]); version = str(paper["version"])
     out = (Path(output_dir) if output_dir else root / DEFAULT_OUTPUT_DIR).resolve(); out.mkdir(parents=True, exist_ok=True)
-    combined = "\n\n".join((base / n).read_text(encoding="utf-8").strip() for n in names) + "\n"
+    combined = "\n\n".join(
+        rebase_figure_links((base / n).read_text(encoding="utf-8").strip(), root, out)
+        for n in names
+    ) + "\n"
     combined_path = out / "_combined_manuscript.md"; combined_path.write_text(combined, encoding="utf-8")
     env = dict(os.environ); env["SOURCE_DATE_EPOCH"] = SOURCE_DATE_EPOCH
     renderers = {"md": "builtin-concat"}; outputs = {"_combined_manuscript.md": _sha256(combined_path)}; skipped = []

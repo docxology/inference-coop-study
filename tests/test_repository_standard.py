@@ -7,11 +7,18 @@ network service.
 
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
+import subprocess
+import sys
+import tempfile
 import tomllib
 import unittest
 from pathlib import Path
+from urllib.parse import unquote
+
+from scripts.report.register import _placements
 
 ROOT = Path(__file__).resolve().parents[1]
 MANUSCRIPT = ROOT / "docs" / "manuscript"
@@ -120,6 +127,95 @@ class RepositoryStandardTests(unittest.TestCase):
         bib = (MANUSCRIPT / "references.bib").read_text(encoding="utf-8")
         self.assertIn("@", bib)
         self.assertIn("Inference Cooperative", bib)
+
+    def test_documentation_index_targets_exist(self) -> None:
+        index = ROOT / "docs/documentation-index.md"
+        for target in re.findall(r"\]\(([^)]+)\)", index.read_text(encoding="utf-8")):
+            if "://" not in target:
+                self.assertTrue((index.parent / target.split("#")[0]).exists(), target)
+
+    def test_resolved_figures_point_to_the_archive_output(self) -> None:
+        labels = json.loads((MANUSCRIPT / "figure_alt.json").read_text(encoding="utf-8"))
+        pattern = r"\]\(([^)]+/fig_[\w-]+\.png)\)\{#(fig:[\w:-]+)"
+        seen = []
+        for name in _config_files((MANUSCRIPT / "config.yaml").read_text(encoding="utf-8")):
+            mirror = MANUSCRIPT / name
+            source = MANUSCRIPT / mirror.name
+            original = re.findall(pattern, source.read_text(encoding="utf-8"))
+            copied = re.findall(pattern, mirror.read_text(encoding="utf-8"))
+            expected = [(ROOT / "output/figures" / Path(link).name, label) for link, label in original]
+            for section, links in ((source, original), (mirror, copied)):
+                actual = [((section.parent / link).resolve(), label) for link, label in links]
+                self.assertEqual(actual, expected, section.name)
+            seen.extend(label for _, label in copied)
+        self.assertCountEqual(seen, labels.keys())
+
+    def test_registration_rejects_a_wrong_directory_even_with_a_valid_basename(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            figures = root / "output/figures"
+            figures.mkdir(parents=True)
+            section = root / "docs/manuscript/resolved/section.md"
+            section.parent.mkdir(parents=True)
+            text = "![Example](../../output/figures/fig_example.png){#fig:example}\n"
+            section.write_text(text, encoding="utf-8")
+            # Registration checks file locations. The PDF checker verifies embedding.
+            figure = figures / "fig_example.png"
+            figure.touch()
+            with self.assertRaisesRegex(ValueError, "outside the generated figures"):
+                _placements(section, figures)
+            section.write_text(text.replace("](../../", "](../../../"), encoding="utf-8")
+            self.assertEqual(_placements(section, figures), [("Example", figure.name, "fig:example")])
+            figure.unlink()
+            with self.assertRaises(FileNotFoundError):
+                _placements(section, figures)
+
+    def test_sync_rebases_only_local_figure_destinations(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "docs/manuscript"
+            hydrated = root / "output/manuscript"
+            source.mkdir(parents=True)
+            hydrated.mkdir(parents=True)
+            text = (
+                "![Caption](../../output/figures/fig_example.png){#fig:example width=100%}\n"
+                "Literal path ../../output/figures/fig_example.png\n"
+                "![External](https://example.org/fig_example.png)\n"
+            )
+            (source / "section.md").write_text(text, encoding="utf-8")
+            staged = hydrated / "section.md"
+            staged.write_text(text, encoding="utf-8")
+            command = [sys.executable, str(ROOT / "scripts/report/sync_resolved.py"), "--root", str(root)]
+            for _ in range(2):
+                subprocess.run(command, check=True, capture_output=True)
+                mirror = source / "resolved/section.md"
+                self.assertEqual(mirror.read_text(encoding="utf-8"),
+                                 text.replace("](../../output/", "](../../../output/"))
+                self.assertEqual(staged.read_text(encoding="utf-8"), text)
+
+            previous = mirror.read_bytes()
+            staged.write_text("changed", encoding="utf-8")
+            (source / "subsequent.md").write_text("{{TOKEN}}", encoding="utf-8")
+            (hydrated / "subsequent.md").write_text("{{TOKEN}}", encoding="utf-8")
+            failed = subprocess.run(command, capture_output=True, text=True)
+            self.assertEqual(failed.returncode, 1)
+            self.assertIn("unresolved placeholder", failed.stderr)
+            self.assertEqual(mirror.read_bytes(), previous)
+
+    @unittest.skipUnless(importlib.util.find_spec("yaml"), "standard renderer requires PyYAML")
+    def test_combined_markdown_rebases_figures_for_its_destination(self) -> None:
+        with tempfile.TemporaryDirectory() as temp:
+            out = Path(temp) / "nested" / "preview"
+            subprocess.run([
+                sys.executable, str(ROOT / "scripts/render_manuscript.py"), "--root", str(ROOT),
+                "--output-dir", str(out), "--formats", "md",
+            ], check=True, capture_output=True)
+            combined = (out / "_combined_manuscript.md").read_text(encoding="utf-8")
+            targets = re.findall(r"\]\(([^)]+/fig_[\w-]+\.png)\)", combined)
+            labels = json.loads((MANUSCRIPT / "figure_alt.json").read_text(encoding="utf-8"))
+            self.assertEqual(len(targets), len(labels))
+            for target in targets:
+                self.assertEqual((out / unquote(target)).resolve(), ROOT / "output/figures" / Path(target).name)
 
     def test_license_citation_and_readme_surface(self) -> None:
         self.assertIn("MIT License", (ROOT / "LICENSE").read_text(encoding="utf-8"))

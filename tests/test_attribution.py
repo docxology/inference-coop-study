@@ -10,6 +10,8 @@ from __future__ import annotations
 import contextlib
 import io
 import json
+import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -145,6 +147,22 @@ class TestExtract(unittest.TestCase):
         self.assertEqual([a["status"] for a in call["attempts"]], [429, 200])
         self.assertEqual(call["endpoint_id"], "ep-a")
 
+    def test_failed_attempt_does_not_identify_the_serving_endpoint(self) -> None:
+        record = call_records()[0]
+        record["generation"]["provider_responses"][0]["endpoint_id"] = "failed"
+        self.assertEqual(attribution.extract_call(record)["endpoint_id"], "ep-a")
+
+    def test_blank_wrapper_defers_to_nested_endpoint_identity(self) -> None:
+        for field in ("generation", "response"):
+            with self.subTest(field=field):
+                record = {
+                    "endpoint_id": "", "endpoint_tag": "  ", "endpoint": "",
+                    field: {"endpoint_id": "historical", "endpoint_tag": "a/old"},
+                }
+                call = attribution.extract_call(record)
+                self.assertEqual(call["endpoint_id"], "historical")
+                self.assertEqual(call["endpoint_tag"], "a/old")
+
     def test_router_metadata_selected_provider(self) -> None:
         call = attribution.extract_call(call_records()[1])
         self.assertEqual(call["provider_name"], "ProviderB")
@@ -214,6 +232,41 @@ class TestCatalog(unittest.TestCase):
         self.assertEqual(match["quantization"], "fp4")
         self.assertAlmostEqual(match["pricing"]["prompt"], 0.0000005)
 
+    def test_recorded_endpoint_must_match_explicit_catalog_fields(self) -> None:
+        listing = endpoints_payload()
+        entry = listing["data"]["endpoints"][0]
+        entry["endpoint_id"] = "ep-a"
+        catalog = attribution.EndpointCatalog.from_payload(listing)
+        model = listing["data"]["id"]
+
+        exact = catalog.match(model, "ProviderA", endpoint_id="ep-a", endpoint_tag="A/FP8")
+        self.assertTrue(exact["resolved"])
+        for fields in (
+            {"endpoint_id": "historical"},
+            {"endpoint_tag": "a/old"},
+            {"endpoint_id": "ep-a", "endpoint_tag": "a/old"},
+            {"endpoint_id": "historical", "endpoint_tag": "a/fp8"},
+        ):
+            with self.subTest(fields=fields):
+                result = catalog.match(model, "ProviderA", **fields)
+                self.assertFalse(result["resolved"])
+                self.assertIsNone(result["pricing"])
+                self.assertEqual(result["quantization"], "unknown")
+
+    def test_price_fallback_requires_an_identifier_free_listing(self) -> None:
+        entry = endpoints_payload()["data"]["endpoints"][0]
+        del entry["tag"]
+        catalog = attribution.EndpointCatalog.from_payload({"m": [entry]})
+        result = catalog.match("m", "ProviderA", endpoint_id="historical", endpoint_tag="old")
+        self.assertTrue(result["resolved"])
+        self.assertAlmostEqual(result["pricing"]["completion"], 0.000002)
+
+        blank = attribution.EndpointCatalog.from_payload({"m": [dict(entry, endpoint_id=" ", tag="")]})
+        self.assertTrue(blank.match("m", "ProviderA", endpoint_id="historical", endpoint_tag="old")["resolved"])
+
+        mixed = attribution.EndpointCatalog.from_payload({"m": [entry, dict(entry, endpoint_id="current")]})
+        self.assertFalse(mixed.match("m", "ProviderA", endpoint_id="historical")["resolved"])
+
     def test_map_and_list_payload_forms(self) -> None:
         by_map = attribution.EndpointCatalog.from_payload({"z-ai/glm-5.3": endpoints_payload()["data"]["endpoints"]})
         self.assertEqual(by_map.models(), ["z-ai/glm-5.3"])
@@ -254,6 +307,107 @@ class TestAnalyze(unittest.TestCase):
         self.assertEqual(summary["paid_vs_endpoint_list"]["median"], 1.0)
         self.assertEqual(summary["models"]["z-ai/glm-5.3"], {"ProviderA": 2, "ProviderB": 1, "ProviderC": 1})
 
+    def test_mismatched_endpoint_keeps_cost_but_contributes_no_ratio(self) -> None:
+        record = call_records()[2]
+        record["generation"]["endpoint_id"] = "historical"
+        record["route"] = "alias"
+        entry = endpoints_payload()["data"]["endpoints"][0]
+        catalog = attribution.EndpointCatalog.from_payload({
+            "z-ai/glm-5.3": [dict(entry, endpoint_id="current")],
+            "alias": [entry],
+        })
+        summary = attribution.analyze_calls([record], catalog)
+        self.assertEqual(summary["unresolved_endpoint_pricing_calls"], 1)
+        self.assertEqual(summary["missing_endpoint_pricing_calls"], 0)
+        self.assertEqual(summary["paid_vs_endpoint_list"]["calls"], 0)
+        self.assertIsNone(summary["paid_vs_endpoint_list"]["median"])
+        provider = summary["providers"][0]
+        self.assertEqual(provider["cost_usd"], 0.0002)
+        self.assertEqual(provider["quantizations"], {"unknown": 1})
+        self.assertEqual(provider["paid_vs_endpoint_list"]["calls"], 0)
+
+    def assert_unpriced(self, record: dict, catalog: attribution.EndpointCatalog) -> None:
+        summary = attribution.analyze_calls([record], catalog)
+        self.assertEqual(summary["unresolved_endpoint_pricing_calls"], 1)
+        self.assertEqual(summary["missing_endpoint_pricing_calls"], 0)
+        self.assertEqual(summary["paid_vs_endpoint_list"]["calls"], 0)
+        row, = summary["providers"]
+        self.assertEqual(row["provider_name"], "ProviderA")
+        self.assertEqual(row["cost_usd"], 0.0002)
+        self.assertEqual(row["cost_known_calls"], 1)
+        self.assertEqual(row["quantizations"], {"unknown": 1})
+        self.assertEqual(row["paid_vs_endpoint_list"]["calls"], 0)
+
+    def test_generation_and_response_endpoint_alias(self) -> None:
+        catalog = attribution.EndpointCatalog.from_payload(endpoints_payload())
+        for key in ("generation", "response"):
+            with self.subTest(key=key):
+                record = call_records()[2]
+                record.setdefault(key, {})["endpoint"] = "historical"
+                self.assertEqual(attribution.extract_call(record)["endpoint_tag"], "historical")
+                self.assert_unpriced(record, catalog)
+
+    def test_nonblank_identifier_conflicts_block_pricing_even_with_anonymous_rows(self) -> None:
+        row = endpoints_payload()["data"]["endpoints"][0]
+        anonymous = {k: v for k, v in row.items() if k != "tag"}
+        for left, right in (("wrapper", "response"), ("wrapper", "generation"), ("generation", "response")):
+            for key, other, first, last in (
+                ("endpoint_id", "endpoint_id", "ep-a", "EP-A"),
+                ("endpoint_tag", "endpoint_tag", "a/fp8", "old"),
+                ("endpoint", "endpoint_tag", "a/fp8", "old"),
+            ):
+                for entry in [dict(row, endpoint_id="ep-a"), anonymous]:
+                    with self.subTest(left=left, right=right, key=key, anonymous=entry is anonymous):
+                        record = call_records()[2]
+                        parts = {"wrapper": record, "generation": record["generation"],
+                                 "response": record.setdefault("response", {})}
+                        parts[left][key], parts[right][other] = first, last
+                        record["route"] = "alias"
+                        catalog = attribution.EndpointCatalog.from_payload({
+                            "z-ai/glm-5.3": [entry], "alias": [anonymous],
+                        })
+                        self.assert_unpriced(record, catalog)
+
+    def test_conflicting_aliases_within_a_response_or_nested_generation(self) -> None:
+        catalog = attribution.EndpointCatalog.from_payload(endpoints_payload())
+        record = call_records()[2]
+        record["response"] = {"endpoint_tag": "a/fp8", "endpoint": "old"}
+        self.assert_unpriced(record, catalog)
+        record = call_records()[2]
+        record["generation"]["endpoint"] = "a/fp8"
+        record["generation_record"] = {"endpoint": "old", "data": record.pop("generation")}
+        self.assert_unpriced(record, catalog)
+
+    def test_agreeing_aliases_and_blank_fields_keep_the_price(self) -> None:
+        record = call_records()[2]
+        record.update(endpoint="  ", endpoint_id="ep-a", endpoint_tag="A/FP8")
+        record["generation"].update(endpoint="a/fp8", endpoint_id="ep-a")
+        record["response"] = {"endpoint": "a/Fp8", "endpoint_id": " "}
+        catalog = attribution.EndpointCatalog.from_payload(endpoints_payload())
+        summary = attribution.analyze_calls([record], catalog)
+        self.assertEqual(summary["unresolved_endpoint_pricing_calls"], 0)
+        self.assertEqual(summary["paid_vs_endpoint_list"]["calls"], 1)
+
+    def test_distinct_served_prices_cannot_fall_back_to_requested_route(self) -> None:
+        record = call_records()[2]
+        record["route"] = "alias"
+        entry = endpoints_payload()["data"]["endpoints"][0]
+        other = dict(entry, pricing={"prompt": "0.001", "completion": "0.002"})
+        anonymous = {k: v for k, v in entry.items() if k != "tag"}
+        catalog = attribution.EndpointCatalog.from_payload({
+            "z-ai/glm-5.3": [entry, other], "alias": [anonymous],
+        })
+        self.assert_unpriced(record, catalog)
+
+    def test_requested_route_can_supply_a_missing_listing(self) -> None:
+        record = call_records()[2]
+        record["route"] = "alias"
+        entry = endpoints_payload()["data"]["endpoints"][0]
+        catalog = attribution.EndpointCatalog.from_payload({"alias": [entry]})
+        summary = attribution.analyze_calls([record], catalog)
+        self.assertEqual(summary["unresolved_endpoint_pricing_calls"], 0)
+        self.assertEqual(summary["paid_vs_endpoint_list"]["calls"], 1)
+
     def test_without_catalog_still_reports_provider_mix(self) -> None:
         summary = attribution.analyze_calls(call_records())
         self.assertEqual(summary["attributed"], 4)
@@ -263,6 +417,32 @@ class TestAnalyze(unittest.TestCase):
 
 
 class TestCli(unittest.TestCase):
+    def test_blank_wrapper_never_prices_a_conflicting_generation_or_response(self) -> None:
+        generation, response = call_records()[2], call_records()[1]
+        generation["endpoint_id"] = ""
+        generation["generation"]["endpoint_id"] = "historical"
+        response["endpoint_tag"] = " "
+        response["response"]["endpoint_tag"] = "b/old"
+        listing = endpoints_payload()
+        listing["data"]["endpoints"][0]["endpoint_id"] = "current"
+        with tempfile.TemporaryDirectory() as tmp:
+            calls = Path(tmp) / "calls.json"
+            calls.write_text(json.dumps([generation, response]), encoding="utf-8")
+            endpoints = Path(tmp) / "endpoints.json"
+            endpoints.write_text(json.dumps(listing), encoding="utf-8")
+            cli = Path(__file__).resolve().parents[1] / "bin" / "icoop"
+            result = subprocess.run(
+                [sys.executable, "-I", str(cli), "attribution", "--calls", str(calls),
+                 "--endpoints", str(endpoints)],
+                check=True, capture_output=True, text=True,
+            )
+            summary = json.loads(result.stdout)
+        self.assertEqual(summary["attributed"], 2)
+        self.assertEqual(summary["unresolved_endpoint_pricing_calls"], 2)
+        self.assertEqual(summary["paid_vs_endpoint_list"]["calls"], 0)
+        self.assertIsNone(summary["paid_vs_endpoint_list"]["median"])
+        self.assertEqual([row["cost_usd"] for row in summary["providers"]], [0.0002, 0.001])
+
     def test_cli_reads_jsonl_and_writes_summary(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)

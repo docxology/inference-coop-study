@@ -55,7 +55,7 @@ parity in 0. The round-by-round ranges are wide. OpenRouter's price
 per token
 moves with the endpoint that serves each call (@sec:paid); the co-op's does not.
 
-![Cost per call against model time, route B divided by route A, one panel per comparison group, on logarithmic axes with lines at parity; each panel's corners name how its route B fared against route A. Each marker is a comparison's overall ratios, colored by the provider of route B and drawn as a diamond when B is an enclave route; bars span the ratios taken round by round. The shaded band is the noise band on time. Thin comparisons are hollow.](../../output/figures/fig_tradeoff.png){#fig:tradeoff width=100%}
+![Cost per call against model time, route B divided by route A, one panel per comparison group, on logarithmic axes with lines at parity; each panel's corners name how its route B fared against route A. Each marker is a comparison's overall ratios, colored by the provider of route B and drawn as a diamond when B is an enclave route; bars span the ratios taken round by round. The shaded band is the noise band on time. Thin comparisons are hollow.](../../../output/figures/fig_tradeoff.png){#fig:tradeoff width=100%}
 
 | [Model]{.header} | [Comparison (B vs A)]{.header} | [Cost per call]{.header} | [Round range]{.header} | [Per output token]{.header} | [Tasks]{.header} |
 | :------------- | :----------------------------- | ----------: | -----------: | -----------: | -------: |
@@ -82,7 +82,7 @@ The pattern holds task by task ([@fig:task-cost]). Of the 57 task ratios
 ([@eq:task-ratio]) that enter a co-op-against-OpenRouter comparison that is not thin,
 55 are above parity. Every value is listed in @sec:task-cost.
 
-![Cost per call of route B against route A for every comparison and task, colored on a logarithmic scale from blue (B cheaper) through gray (parity) to red (B dearer), with the ratio printed in each cell. Hatched cells in parentheses are tasks left out of the comparison's ratios because only one route reasoned.](../../output/figures/fig_task_cost.png){#fig:task-cost width=100%}
+![Cost per call of route B against route A for every comparison and task, colored on a logarithmic scale from blue (B cheaper) through gray (parity) to red (B dearer), with the ratio printed in each cell. Hatched cells in parentheses are tasks left out of the comparison's ratios because only one route reasoned.](../../../output/figures/fig_task_cost.png){#fig:task-cost width=100%}
 
 Inside the co-op, choosing the Tinfoil enclave route over the green route cost
 1.10× to 1.10× as much per call. Inside
@@ -184,7 +184,7 @@ where routes stayed close to their own typical ratio from round to round and wid
 provider or endpoint choice moved the bill between rounds; it resamples rounds, not
 tasks, so it should be read with the cross-task ranges and the limits in @sec:limits.
 
-![Cost per call and model time for every comparison, route B divided by route A, on logarithmic axes with lines at parity. Each row shows the overall ratio as a marker colored by route B's side, a dark line for the 95% bootstrap interval over rounds, and a tall gray bar for the round range; the model-time panel shades the noise band.](../../output/figures/fig_intervals.png){#fig:intervals width=100%}
+![Cost per call and model time for every comparison, route B divided by route A, on logarithmic axes with lines at parity. Each row shows the overall ratio as a marker colored by route B's side, a dark line for the 95% bootstrap interval over rounds, and a tall gray bar for the round range; the model-time panel shades the noise band.](../../../output/figures/fig_intervals.png){#fig:intervals width=100%}
 
 | [Model]{.header} | [Comparison (B vs A)]{.header} | [Cost per call (95% CI)]{.header} | [Model time (95% CI)]{.header} | [Score B − A (95% CI)]{.header} |
 | :------------- | :----------------------------- | -------------------: | -------------------: | -----------------------: |
@@ -239,7 +239,7 @@ against 0.98 on its TEE route for GLM 5.3.
 Each call's payment is set against what its tokens would cost at the route's listed
 price ([@eq:paid]) in [@fig:paid-vs-list] and [@tbl:paid]. Calls that read cached input are left out, since a cache discount would lower the ratio.
 
-![What each call paid divided by its tokens at the route's listed price, one row per route grouped by model, on a logarithmic axis with a line at parity. Dots are medians; bars span every call compared. Enclave routes are diamonds, and dated OpenRouter snapshots are hollow.](../../output/figures/fig_paid_vs_list.png){#fig:paid-vs-list width=96%}
+![What each call paid divided by its tokens at the route's listed price, one row per route grouped by model, on a logarithmic axis with a line at parity. Dots are medians; bars span every call compared. Enclave routes are diamonds, and dated OpenRouter snapshots are hollow.](../../../output/figures/fig_paid_vs_list.png){#fig:paid-vs-list width=96%}
 
 The co-op billed its listed price: the median call paid the list price on
 10 of 10 co-op routes, and each of the
@@ -306,7 +306,7 @@ DeepSeek V4.1 Flash on the OpenRouter (`deepseek-v4.1-flash-1017`) route with
 Near AI served the largest share, 16.9%. Turn counts
 by matched endpoint quantization were: unknown 521; fp4 385; fp8 250; bf16 238; nvfp4 106; mxfp4 72; fp16 5.
 
-![Share of each OpenRouter route's attributed assistant turns served by each provider. One stacked horizontal bar per route, grouped by model; provider segments are colored and labeled with name and share where wide enough, smaller providers share a gray segment, and a legend names the largest providers.](../../output/figures/fig_providers.png){#fig:providers width=100%}
+![Share of each OpenRouter route's attributed assistant turns served by each provider. One stacked horizontal bar per route, grouped by model; provider segments are colored and labeled with name and share where wide enough, smaller providers share a gray segment, and a legend names the largest providers.](../../../output/figures/fig_providers.png){#fig:providers width=100%}
 
 | [Model]{.header} | [Route]{.header} | [Turns]{.header} | [Providers]{.header} | [Main providers]{.header} | [Quantizations]{.header} |
 | :------------- | :----------------------------- | -------: | -----------: | :--------------- | :-------------- |
@@ -336,7 +336,7 @@ billed cost matched a listed endpoint price on 909 of
 price variation comes from endpoint selection; within an endpoint, the bill tracks that
 endpoint's listed price.
 
-![What OpenRouter calls paid against the route headline price and against the serving endpoint's list price. Left: per route, a gray bar spans the cheapest to dearest listed endpoint multiple of the headline for the call's tokens, an orange tick marks the median listed endpoint multiple, and a route-styled marker marks the median call paid as a multiple of the headline, on a logarithmic axis at parity. Right: a bar spans the range and a marker the median of paid divided by the serving provider's listed endpoint price for the same tokens, on an axis centered at parity.](../../output/figures/fig_endpoint_prices.png){#fig:endpoint-prices width=100%}
+![What OpenRouter calls paid against the route headline price and against the serving endpoint's list price. Left: per route, a gray bar spans the cheapest to dearest listed endpoint multiple of the headline for the call's tokens, an orange tick marks the median listed endpoint multiple, and a route-styled marker marks the median call paid as a multiple of the headline, on a logarithmic axis at parity. Right: a bar spans the range and a marker the median of paid divided by the serving provider's listed endpoint price for the same tokens, on an axis centered at parity.](../../../output/figures/fig_endpoint_prices.png){#fig:endpoint-prices width=100%}
 
 | [Model]{.header} | [Route]{.header} | [Paid ÷ headline]{.header} | [Endpoint list × headline]{.header} | [Paid ÷ endpoint list]{.header} | [Matched list price]{.header} |
 | :------------- | :----------------------------- | -----------: | ---------------: | -------------: | --------------------: |
@@ -363,7 +363,7 @@ size of a member's monthly allowance; on OpenRouter, the \$14.20 of
 credit that \$15 buys by card after the fee ([@eq:credit]). A route appears
 only if it completed every task; 21 of the 22 routes did.
 
-![Baskets per allowance on a logarithmic axis, one row per model and one marker per route; a line spans each model's routes, and further right buys more. Enclave routes are diamonds, and the dated OpenRouter snapshot is hollow.](../../output/figures/fig_baskets.png){#fig:baskets width=96%}
+![Baskets per allowance on a logarithmic axis, one row per model and one marker per route; a line spans each model's routes, and further right buys more. Enclave routes are diamonds, and the dated OpenRouter snapshot is hollow.](../../../output/figures/fig_baskets.png){#fig:baskets width=96%}
 
 For DeepSeek V4.1 Flash, the allowance buys
 1,109 baskets on the co-op's green route

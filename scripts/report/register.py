@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Register each placed figure with its caption and alt text for the template's checks.
 
-Reads the hydrated sections in ``output/manuscript/`` and ``docs/manuscript/figure_alt.json``;
-writes ``output/figures/figure_registry.json``. Fails on a figure file that is missing, a
-figure without alt text, or alt text for a figure the manuscript does not place.
+Checks the links from the hydrated sections and the tracked resolved mirror against
+the generated figures, then registers their captions and alt text in
+``output/figures/figure_registry.json``.
 """
 
 from __future__ import annotations
@@ -18,15 +18,28 @@ OUTPUT = ROOT / "output"
 FIGURE = re.compile(r"^!\[(.+)\]\(([^)\s]+)\)\{#(fig:[\w:-]+)", re.MULTILINE)
 
 
+def _placements(section: Path, figures_dir: Path) -> list[tuple[str, str, str]]:
+    """Resolve each URL from the directory where readers open the section."""
+    placements = []
+    for caption, target, label in FIGURE.findall(section.read_text(encoding="utf-8")):
+        figure = figures_dir / Path(target).name
+        if Path(target).is_absolute() or (section.parent / target).resolve() != figure.resolve():
+            raise ValueError(f"{section}: {label} points outside the generated figures: {target}")
+        if not figure.is_file():
+            raise FileNotFoundError(f"{label} places a missing figure: {figure.name}")
+        placements.append((caption, figure.name, label))
+    return placements
+
+
 def main() -> None:
     alternatives = json.loads((SOURCE / "figure_alt.json").read_text(encoding="utf-8"))
     figures = []
     for section in sorted(SOURCE.glob("[0-9]*.md")):
-        rendered = (OUTPUT / "manuscript" / section.name).read_text(encoding="utf-8")
-        for caption, target, label in FIGURE.findall(rendered):
-            name = Path(target).name
-            if not (OUTPUT / "figures" / name).is_file():
-                raise FileNotFoundError(f"{label} places a missing figure: {name}")
+        hydrated = _placements(OUTPUT / "manuscript" / section.name, OUTPUT / "figures")
+        resolved = _placements(SOURCE / "resolved" / section.name, OUTPUT / "figures")
+        if hydrated != resolved:
+            raise ValueError(f"resolved figure placements differ from hydration in {section.name}")
+        for caption, name, label in hydrated:
             alt = alternatives.get(label)
             if not isinstance(alt, str) or not alt.strip():
                 raise ValueError(f"{label} needs alt text in figure_alt.json")
