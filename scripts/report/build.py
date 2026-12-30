@@ -13,7 +13,8 @@ names no host path. The steps, in order:
 2. ``scripts/report/figures.py``: the figures, drawn from ``docs/study/data/``;
 3. ``scripts/report/hydrate.py``: the tokens from ``bin/icoop manuscript --tokens``,
    hydrated into ``output/manuscript/`` by the template's own
-   ``write_resolved_manuscript_tree``;
+   ``write_resolved_manuscript_tree``, then sync the tracked resolved sections
+   with figure paths relative to their directory.
 4. ``scripts/report/register.py``: the figure registry with each figure's alt text;
 5. the template's ``scripts/pipeline/stage_03_render.py --skip-manuscript-hydration``;
 6. the PDF is copied to its tracked name, ``output/pdf/inference-coop-study.pdf``;
@@ -114,6 +115,7 @@ def main(argv: list[str] | None = None) -> int:
     run("1. sources", [*icoop, "--check-sources"], cwd=PROJECT)
     run("2. figures", [tpython, str(report / "figures.py")], cwd=PROJECT, env=env)
     run("3. tokens and hydration", [tpython, str(report / "hydrate.py")], cwd=template, env=env)
+    run("3b. resolved sections", [tpython, str(report / "sync_resolved.py")], cwd=PROJECT, env=env)
     run("4. figure registry", [tpython, str(report / "register.py")], cwd=PROJECT, env=env)
     run("5. the PDF", [tpython, "scripts/pipeline/stage_03_render.py", "--project", f"working/{LANE}",
                        "--skip-manuscript-hydration"], cwd=template, env=env)

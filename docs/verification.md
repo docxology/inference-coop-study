@@ -19,7 +19,7 @@ python3 bin/icoop manuscript --check
 ```
 
 Proves: the unittest suite under `tests/` passes (`test_attribution.py`,
-`test_manuscript.py`, and the added `test_repository_standard.py`); every
+`test_manuscript.py`, `test_repository_standard.py`, and `test_stage04_evidence.py`); every
 manuscript token is known and no digit is typed into the manuscript text;
 `VERSION`, `docs/manuscript/config.yaml`, and `CITATION.cff` agree on
 `2026.12.22`; and the tracked PDF
@@ -43,8 +43,10 @@ python3 scripts/report/sync_resolved.py
 
 `sync_resolved.py` copies the hydrated sections from `output/manuscript/` to
 `docs/manuscript/resolved/` and fails if any `{{TOKEN}}`/`<<TOKEN>>` remains.
-The resolved copies were verified identical to the hydrated output and contain
-no placeholders.
+The resolved copy uses one additional parent directory for local figure
+links. Check that each path targets the same figure as the corresponding
+source. Changes to the report scripts and mirror require the pinned build
+before running the archive gate.
 
 ## 3. Standard manuscript validate, render, and check (offline)
 
@@ -90,15 +92,7 @@ compliance audit.
 
 ## Stamp note
 
-The PDF source digest covers every file under `docs/manuscript/**`. Adding the
-resolved copies and the `files` list in `config.yaml` changes that digest but
-not manuscript content; after verifying the hydrated copies were byte-identical
-to the existing render, the stamp was refreshed with the repository's own
-command using the existing template commit:
-
-```bash
-python3 bin/icoop manuscript --stamp 6f10881c97ffe8954b84c82951fb804b545b595d
-```
-
-Any actual change to manuscript content or inputs still requires the pinned
-Template rebuild documented in [manuscript-build.md](manuscript-build.md).
+The PDF source digest covers `docs/manuscript/**` and the report scripts.
+Use the [pinned Template build](manuscript-build.md) when these inputs
+change. Registration verifies each local figure URL from both section
+directories. The build checks the rendered PDF before writing the stamp.

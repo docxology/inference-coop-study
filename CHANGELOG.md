@@ -6,6 +6,13 @@ carry the same one. The public archive carries this file as `CHANGELOG.md`.
 
 ## Unreleased
 
+- Exclude calls with conflicting endpoint identifiers from paid-to-list
+  ratios while retaining their provider and paid cost (#16).
+- Correct the documentation index and rebase generated figure links for
+  the resolved manuscript and combined Markdown (#15).
+- Verify resolved numeric claims against the public token values and exact
+  mirror lines during Template output validation.
+
 - Adopted the docxology public-repository standard: `pyproject.toml`,
   `compliance_profile.yaml`, `codemeta.json`, `CONTRIBUTING.md`, `run.sh`,
   documentation tree (`docs/documentation-index.md`,

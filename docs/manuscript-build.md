@@ -19,14 +19,18 @@ ln -s "$PWD" "$template/projects/working/$(basename "$PWD")"
 python3 scripts/report/build.py --template-root "$template"
 ```
 
-The build checks sources, generates eight body plots and the cover, hydrates tokens, registers figures with alt text, and invokes the Template PDF stage. It copies the rendered PDF to the tracked [archive filename](../output/pdf/inference-coop-study.pdf), checks the result, and writes the [stamp](../output/pdf/inference-coop-study.json) after the checks pass. Figure and hydration output under `output/` is generated. The public archive can verify its public render inputs and run the included output checks. Checking against private answer sentences requires the original receipts.
+The build checks sources, generates eight body plots and the cover, hydrates tokens, synchronizes the [resolved mirror](guides/manuscript-rendering.md) with relative figure links, registers figures with alt text, and invokes the Template PDF stage. It copies the rendered PDF to the tracked [archive filename](../output/pdf/inference-coop-study.pdf), checks the result, and writes the [stamp](../output/pdf/inference-coop-study.json) after the checks pass. Figure and hydration output under `output/` is generated. The public archive can verify its public render inputs and run the included output checks. Checking against private answer sentences requires the original receipts.
 
 ## Template output validation
 
-The archive build runs its report-specific PDF checks. To also run the pinned Template's Stage 04 validation, rebuild in a disposable checkout using the steps above. Stage 03 writes its combined PDF under `output/pdf/`. Stage 04 can validate a byte-identical copy at the root of `output/`, where the archive's local artifact inventory admits it. Copy the [study claim ledger](study/stage-04-claim-ledger.json) into the generated data directory for the same run.
+The archive build runs its report-specific PDF checks. Keep Template `6f10881c` for the archive rebuild. Its separate Stage 04 scanner reads the Unicode minus sign in score differences as punctuation and rejects those signed values. The command below reproduces that failure after the pinned build. For signed validation and supplemental reading copies, first follow the [newer Template procedure](#supplemental-pdf-and-html-copies) below, then return here. Retain every sign in the manuscript and ledger.
+
+Run the following in the disposable study checkout. Stage 03 writes its combined PDF under `output/pdf/`. Stage 04 can validate a byte-identical copy at the root of `output/`, where the archive's local artifact inventory admits it. Copy the [study claim ledger](study/stage-04-claim-ledger.json) into the generated data directory for the same run.
 
 ```bash
+set -e
 project=$(basename "$PWD")
+python3 scripts/prepare_stage04_evidence.py
 cp "output/pdf/${project}_combined.pdf" "output/${project}_combined.pdf"
 cmp "output/pdf/${project}_combined.pdf" "output/${project}_combined.pdf"
 cp docs/study/stage-04-claim-ledger.json output/data/stage-04-claim-ledger.json
@@ -36,4 +40,24 @@ cp docs/study/stage-04-claim-ledger.json output/data/stage-04-claim-ledger.json
 )
 ```
 
-The ledger binds four local definition labels to their method definitions, the GLM model name to the archived route data, and the reciprocal exponent to the noise-band equation. Exact manuscript-line hashes identify the two model-name occurrences and the exponent. If those source lines change, check their meaning and refresh the corresponding occurrence hashes. Stage 04 writes the validation and rendered provenance reports under `output/reports/`.
+The ledger binds four local definition labels to their method definitions, the GLM model name to the archived route data, and the reciprocal exponent to the noise-band equation. Exact manuscript-line hashes identify the two model-name occurrences and the exponent. If those source lines change, check their meaning and refresh the corresponding occurrence hashes. On success, Stage 04 writes the validation and rendered provenance reports under `output/reports/`.
+
+### Supplemental PDF and HTML copies
+
+Template [5b3b6a1a](https://github.com/docxology/template/tree/5b3b6a1a2776081ba4a51c85a334b9bd4b985b96) checks signed values in the hydrated copies under `docs/manuscript/resolved/`. In a separate disposable checkout with its own project link, keep the tracked PDF and stamp in place. With `template` pointing to this newer checkout, run the following from the study root.
+
+```bash
+set -e
+project=$(basename "$PWD")
+export TEMPLATE_REPO_ROOT="$template"
+"$template/.venv/bin/python" scripts/report/figures.py
+"$template/.venv/bin/python" scripts/report/hydrate.py
+"$template/.venv/bin/python" scripts/report/register.py
+(
+  cd "$template"
+  ENABLE_PDF=true ENABLE_HTML=true ENABLE_SLIDES=false .venv/bin/python \
+    scripts/pipeline/stage_03_render.py --project "working/$project" --skip-manuscript-hydration
+)
+```
+
+Then run the Stage 04 block above, including ledger generation and both copy steps. The supplemental ledger in `output/data/resolved-claim-ledger.json` accompanies the original study ledger. It checks the archive stamp, recomputes tokens from the public data and verifies both the generated and tracked sections byte for byte, applying the same figure link rebasing as the mirror writer. Each numeric insertion is bound to its token, resolved file, trimmed line hash and count. The existing name and exponent bindings transfer only to unchanged lines. A stale section or token map requires investigation before validation. The new PDF and HTML are supplemental reading copies. The PDF-only release and its provenance remain at the original pin.

@@ -40,15 +40,12 @@ Editing rules:
 - Never hand-edit `docs/manuscript/resolved/*.md`; regenerate from the token
   sources and aggregates, then refresh the PDF and stamp through the pinned
   Template pipeline ([manuscript-build.md](manuscript-build.md)).
-- The resolved copies were verified byte-identical to the tracked hydrated
-  output (`output/manuscript/`) and to the existing rendered inputs; no
-  scientific claims or numbers were changed.
-- `output/pdf/inference-coop-study.json` binds the tracked PDF to the digest of
-  `docs/manuscript/**` and the Template commit. Because adding the derived
-  resolved copies changes the source digest without changing content, the stamp
-  was refreshed with `python3 bin/icoop manuscript --stamp
-  6f10881c97ffe8954b84c82951fb804b545b595d` after verifying byte-identical
-  hydration; `--check --release` passes.
+- The mirror preserves the hydrated text and adjusts local image destinations
+  for its extra directory level. The [standard renderer](guides/manuscript-rendering.md)
+  rebases these links for its combined document.
+- `output/pdf/inference-coop-study.json` records the tracked PDF digest,
+  the [source digest](manuscript-build.md) and the Template commit.
+  The pinned build writes it after checking the rendered PDF.
 
 ## Equivalent manifest
 
@@ -64,6 +61,5 @@ library only through `bin/icoop` and `scripts/gate.sh`; the package is
 - `docs/manuscript/resolved/` is a derived tracked mirror of hydrated sections
   required by the standard's placeholder rule; canonical token sources and the
   PDF build contract are preserved.
-- The tracked PDF and stamp were not rebuilt; their content is unchanged and the
-  stamp was refreshed through the repository's own CLI after verifying the
-  hydrated sections match the existing render.
+- The stamp covers the report scripts and mirror. Rebuild and validate
+  the PDF when those inputs change.

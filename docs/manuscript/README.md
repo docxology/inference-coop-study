@@ -38,24 +38,15 @@ python3 scripts/report/sync_resolved.py
 ```
 
 `hydrate.py` writes `output/manuscript/*.md` and
-`output/data/manuscript_variables.json` (ignored). `sync_resolved.py` copies the
-twelve hydrated sections into `docs/manuscript/resolved/` and fails if any
-placeholder survives.
+`output/data/manuscript_variables.json` (ignored). `sync_resolved.py` checks
+all twelve hydrated sections for unresolved placeholders before writing
+`resolved/`. The mirror uses `../../../output/figures/` for local images.
+The standard renderer adjusts those paths again for its combined document.
 
-Because `docs/manuscript/**` is inside the PDF source digest, adding the
-resolved copies changes the digest without changing content. If and only if
-the manuscript content and inputs are unchanged and hydration reproduced the
-existing render inputs byte-for-byte, refresh the stamp with the existing
-template commit:
-
-```bash
-python3 bin/icoop manuscript --stamp 6f10881c97ffe8954b84c82951fb804b545b595d
-python3 bin/icoop manuscript --check --release
-```
-
-Any actual change to manuscript content, tokens, figures, or study data
-requires the full pinned Template rebuild in
-[../manuscript-build.md](../manuscript-build.md) to refresh the PDF and stamp.
+The [pinned Template build](../manuscript-build.md) generates the figures,
+hydrates and synchronizes the sections, and checks both sets of image links.
+Run the full build to refresh the PDF and stamp when the report scripts,
+resolved sections or other manuscript inputs change.
 
 ## Offline standard render (validate/render/check)
 

@@ -56,6 +56,34 @@ def _first(*values: Any) -> Any:
     return None
 
 
+def _has_identifier(value: Any) -> bool:
+    return value is not None and bool(str(value).strip())
+
+
+def _first_identifier(*values: Any) -> Any:
+    """Skip blank wrapper fields without changing an opaque endpoint ID or tag."""
+    return next((value for value in values if _has_identifier(value)), None)
+
+
+def _endpoint_identity(record: dict[str, Any], generation: dict[str, Any],
+                       response: dict[str, Any]) -> tuple[Any, Any, bool]:
+    """Reconcile direct endpoint fields before looking at any catalog prices."""
+    sources = [record, generation, response]
+    # A generation response can wrap its data. Both levels may carry identifiers.
+    for key in ("generation", "generation_record"):
+        envelope = record.get(key)
+        if isinstance(envelope, dict):
+            sources.append(envelope)
+            if isinstance(envelope.get("data"), dict):
+                sources.append(envelope["data"])
+    ids = [row["endpoint_id"] for row in sources if _has_identifier(row.get("endpoint_id"))]
+    tags = [row[key] for row in sources for key in ("endpoint_tag", "endpoint")
+            if _has_identifier(row.get(key))]
+    conflict = (any(value != ids[0] for value in ids[1:])
+                or len({str(value).casefold() for value in tags}) > 1)
+    return (ids[0] if ids else None, tags[0] if tags else None, conflict)
+
+
 def _model_key(model: str | None) -> str | None:
     if not model:
         return None
@@ -186,10 +214,17 @@ def extract_call(record: dict[str, Any]) -> dict[str, Any]:
         header_generation_id, record.get("id"),
     )
     service_tier = _first(generation.get("service_tier"), response.get("service_tier"), record.get("service_tier"))
-    endpoint_tag = _first(record.get("endpoint_tag"), record.get("endpoint"))
-    endpoint_id = _first(record.get("endpoint_id"))
-    if not endpoint_id:
-        endpoint_id = next((item.get("endpoint_id") for item in attempts if item.get("endpoint_id")), None)
+    endpoint_id, endpoint_tag, endpoint_conflict = _endpoint_identity(record, generation, response)
+    if endpoint_id is None and not endpoint_conflict:
+        # A failed fallback attempt can identify a different endpoint.
+        for attempt in reversed(attempts):
+            attempted_provider = attempt.get("provider_name")
+            if attempted_provider and str(attempted_provider).strip().casefold() != str(provider).strip().casefold():
+                continue
+            status = attempt.get("status")
+            if status is None or 200 <= (_int(status) or 0) < 300:
+                endpoint_id = _first_identifier(attempt.get("endpoint_id"))
+                break
 
     return {
         "call_id": _first(record.get("call_id"), generation_id),
@@ -207,6 +242,7 @@ def extract_call(record: dict[str, Any]) -> dict[str, Any]:
         "service_tier": service_tier,
         "endpoint_tag": endpoint_tag,
         "endpoint_id": endpoint_id,
+        "endpoint_conflict": endpoint_conflict,
         "attempts": attempts,
         "attempt_count": attempt_count,
         "fallback": fallback,
@@ -234,6 +270,9 @@ def _normalize_endpoint(entry: dict[str, Any], model: str | None = None) -> dict
         "completion": _float(pricing.get("completion")),
         "cache_read": _float(pricing.get("input_cache_read")),
     }
+
+
+_ENDPOINT_MISMATCH = "recorded endpoint does not match the provider listing"
 
 
 class EndpointCatalog:
@@ -306,22 +345,26 @@ class EndpointCatalog:
 
     def match(self, model: str | None, provider_name: str, *, service_tier: str | None = None,
               endpoint_tag: str | None = None, endpoint_id: str | None = None) -> dict[str, Any]:
-        """Resolve the serving endpoint's pricing when the listing makes it unambiguous."""
+        """Require agreement on recorded IDs and tags whenever the listing provides them."""
         candidates = self.candidates(model, provider_name)
-        if endpoint_id:
-            by_id = [e for e in candidates if e.get("endpoint_id") == endpoint_id]
-            if by_id:
-                candidates = by_id
-        if endpoint_tag:
-            by_tag = [e for e in candidates if e.get("tag") and str(e["tag"]).casefold() == str(endpoint_tag).casefold()]
-            if by_tag:
-                candidates = by_tag
+        if not candidates:
+            return {"resolved": False, "candidates": [], "pricing": None,
+                    "quantization": "unknown", "reason": "provider not in endpoint listing"}
+
+        # A provider-level price is a fallback only when the relevant listing
+        # omits the identifier. Anonymous rows cannot override an explicit conflict.
+        if _has_identifier(endpoint_id) and any(_has_identifier(e.get("endpoint_id")) for e in candidates):
+            candidates = [e for e in candidates if e.get("endpoint_id") == endpoint_id]
+        if _has_identifier(endpoint_tag) and any(_has_identifier(e.get("tag")) for e in candidates):
+            candidates = [e for e in candidates if _has_identifier(e.get("tag"))
+                          and str(e["tag"]).casefold() == str(endpoint_tag).casefold()]
+        if not candidates:
+            return {"resolved": False, "candidates": [], "pricing": None,
+                    "quantization": "unknown", "reason": _ENDPOINT_MISMATCH}
         if service_tier and len(candidates) > 1:
             by_tier = [e for e in candidates if e.get("service_tier") and str(e["service_tier"]).casefold() == str(service_tier).casefold()]
             if by_tier:
                 candidates = by_tier
-        if not candidates:
-            return {"resolved": False, "candidates": [], "pricing": None, "quantization": "unknown", "reason": "provider not in endpoint listing"}
         prices = {(e["prompt"], e["completion"], e["cache_read"]) for e in candidates}
         if len(prices) == 1 and next(iter(prices))[0] is not None and next(iter(prices))[1] is not None:
             prompt, completion, cache_read = next(iter(prices))
@@ -411,35 +454,31 @@ def analyze_calls(records: Iterable[dict[str, Any]], catalog: EndpointCatalog | 
         model_bucket = models.setdefault(model_label, {})
         model_bucket[provider_name] = model_bucket.get(provider_name, 0) + 1
 
-        quantization = "unknown"
-        if catalog is not None:
-            match = catalog.match(
-                call["model"], provider_name, service_tier=call["service_tier"],
-                endpoint_tag=call["endpoint_tag"], endpoint_id=call["endpoint_id"],
-            )
-            if not match["resolved"] and call["route"] and call["route"] != call["model"]:
-                alt = catalog.match(
-                    call["route"], provider_name, service_tier=call["service_tier"],
-                    endpoint_tag=call["endpoint_tag"], endpoint_id=call["endpoint_id"],
-                )
-                if alt["resolved"] or not match["candidates"]:
-                    match = alt
+        match = None
+        if catalog is not None and not call["endpoint_conflict"]:
+            fields = {"service_tier": call["service_tier"], "endpoint_tag": call["endpoint_tag"],
+                      "endpoint_id": call["endpoint_id"]}
+            match = catalog.match(call["model"], provider_name, **fields)
+            # Only an absent provider listing permits route fallback. Distinct
+            # served-model prices and conflicting identifiers stay unresolved.
+            if (not match["candidates"] and match["reason"] != _ENDPOINT_MISMATCH
+                    and call["route"] and call["route"] != call["model"]):
+                match = catalog.match(call["route"], provider_name, **fields)
+        if match and match["resolved"]:
             quantization = match["quantization"] or "unknown"
-            if match["resolved"]:
-                entry["quantizations"][quantization] = entry["quantizations"].get(quantization, 0) + 1
-                list_cost = list_cost_usd(match["pricing"], call["prompt_tokens"],
-                                          call["completion_tokens"], call["cached_tokens"])
-                if list_cost and list_cost > 0 and call["cost_usd"] is not None:
-                    ratio = call["cost_usd"] / list_cost
-                    entry["ratios"].append(ratio)
-                    all_ratios.append(ratio)
-                else:
-                    missing_pricing_calls += 1
+            entry["quantizations"][quantization] = entry["quantizations"].get(quantization, 0) + 1
+            list_cost = list_cost_usd(match["pricing"], call["prompt_tokens"],
+                                      call["completion_tokens"], call["cached_tokens"])
+            if list_cost and list_cost > 0 and call["cost_usd"] is not None:
+                ratio = call["cost_usd"] / list_cost
+                entry["ratios"].append(ratio)
+                all_ratios.append(ratio)
             else:
-                entry["quantizations"]["unknown"] = entry["quantizations"].get("unknown", 0) + 1
-                unresolved_calls += 1
+                missing_pricing_calls += 1
         else:
             entry["quantizations"]["unknown"] = entry["quantizations"].get("unknown", 0) + 1
+            if catalog is not None:
+                unresolved_calls += 1
 
     total_calls = len(calls)
     total_attributed = len(attributed)

@@ -71,4 +71,4 @@ its 9 routes served by more than one endpoint, the median endpoint lists a
 higher input price than the headline on 8 and a lower one on
 1.
 
-![List prices per million input tokens (left) and output tokens (right) on logarithmic axes, one row per model and one marker per route; a line spans each model's routes. Enclave routes are diamonds, the dated OpenRouter snapshot is hollow, and an orange tick marks the median across a model's OpenRouter endpoints where it has more than one.](../../output/figures/fig_prices.png){#fig:prices width=100%}
+![List prices per million input tokens (left) and output tokens (right) on logarithmic axes, one row per model and one marker per route; a line spans each model's routes. Enclave routes are diamonds, the dated OpenRouter snapshot is hollow, and an orange tick marks the median across a model's OpenRouter endpoints where it has more than one.](../../../output/figures/fig_prices.png){#fig:prices width=100%}

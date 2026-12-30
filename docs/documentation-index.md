@@ -32,7 +32,7 @@ Complete index of tracked documentation. Start at [README.md](README.md).
 | [manuscript/references.bib](manuscript/references.bib) | Bibliography |
 | [manuscript/figure_alt.json](manuscript/figure_alt.json) | Figure alt text registry |
 | [manuscript/figures/README.md](manuscript/figures/README.md) | Manuscript figure assets notes |
-| [manuscript/AGENTS.md](manuscript/AGENTS.md), [AGENTS.md](AGENTS.md), [api/AGENTS.md](api/AGENTS.md), [study/AGENTS.md](study/AGENTS.md) | Working rules for those folders (see also [docs/AGENTS.md](AGENTS.md)) |
+| [AGENTS.md](AGENTS.md), [api/AGENTS.md](api/AGENTS.md), [study/AGENTS.md](study/AGENTS.md) | Working rules for the documentation, command reference and study archive |
 
 ## Development
 
