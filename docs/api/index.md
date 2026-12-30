@@ -32,7 +32,7 @@ standard-library only.
 | `build.py` | Build entry point: selects a prepared Template checkout (`--template-root` or `TEMPLATE_ROOT`) and runs producer → hydration → resolved mirror → registry → Template PDF → render checks → stamp. |
 | `figures.py` | Draws the cover and eight body plots under `output/figures/` from `docs/study/data/`. |
 | `hydrate.py` | Runs `bin/icoop manuscript --tokens` and writes resolved sections plus `output/data/manuscript_variables.json` under `output/` via the Template's `write_resolved_manuscript_tree`. |
-| `sync_resolved.py` | Copies hydrated sections from `output/manuscript/` to the tracked `docs/manuscript/resolved/` files listed in `config.yaml`, rebases local figure links and rejects surviving placeholders. |
+| `sync_resolved.py` | Checks the hydrated sections in `output/manuscript/` for unresolved template tokens and rebases local figure links. It writes the files listed in `config.yaml` to `docs/manuscript/resolved/` only after every section passes. |
 | `register.py` | Checks both section trees against the generated figures and registers their captions and alt text for Template. |
 | `check_render.py` | Uses Poppler and render logs to verify title, numbering, references, figures, and disclosure screening. |
 
