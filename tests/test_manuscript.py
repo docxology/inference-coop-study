@@ -196,12 +196,47 @@ class TestLeakCheck(unittest.TestCase):
         self.assertLeaks("key " + "sk-" + "A" * 24, "credential")
 
     def test_private_repository_name(self) -> None:
-        names = self.cr.private_names()
-        if not names:  # a public copy: no sidecar, nothing private to guard
-            self.assertFalse((ROOT / ".docxology").exists())
-            return
-        self.assertLeaks(f"the code lives in {names[-1]}", "repository's name")
-        self.assertLeaks(f"see github.com/{names[0]}", "repository's name")
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            metadata = root / ".docxology"
+            metadata.mkdir()
+            (metadata / "manifest.toml").write_text(
+                'owner = "archive"\nrepo_name = "private-study"\n', encoding="utf-8"
+            )
+            self.assertEqual(self.cr.private_names(root), ["archive/private-study", "private-study"])
+            found = self.cr.leaks("see private-study", "github.com/archive/private-study", root=root)
+            self.assertTrue(any("'private-study' in the PDF text" in msg for msg in found))
+            self.assertTrue(any("'archive/private-study' in the PDF bytes" in msg for msg in found))
+
+    def test_only_the_minimal_public_archive_can_omit_the_owner(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            metadata = root / ".docxology"
+            metadata.mkdir()
+            manifest = metadata / "manifest.toml"
+            lock = metadata / ".sidecar-lock.toml"
+            manifest.write_text(
+                'schema_version = 1\nrepo_id = "inference-coop-study"\nrepo_name = "inference-coop-study"\n'
+                'owner = ""\norcid = ""\ntags = []\nlicense_note = ""\n', encoding="utf-8"
+            )
+            lock.write_text(
+                'schema_version = 2\nmode = "plain"\nrecipients = []\n[sealed_files]\n[recipient_meta]\n',
+                encoding="utf-8",
+            )
+            self.assertEqual(self.cr.leaks("inference-coop-study", "", root=root), [])
+            original = manifest.read_text(encoding="utf-8")
+            for altered in (original.replace("inference-coop-study", "unknown"), original + 'extra = 1\n',
+                            original.replace("schema_version = 1", "schema_version = true")):
+                manifest.write_text(altered, encoding="utf-8")
+                with self.assertRaises(SystemExit):
+                    self.cr.private_names(root)
+            manifest.write_text(original, encoding="utf-8")
+            lock.write_text('mode = "sealed"\n', encoding="utf-8")
+            with self.assertRaises(SystemExit):
+                self.cr.private_names(root)
+            lock.unlink()
+            with self.assertRaises(SystemExit):
+                self.cr.private_names(root)
 
     def test_a_public_copy_guards_no_name(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
