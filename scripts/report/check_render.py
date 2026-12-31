@@ -14,8 +14,8 @@ PDF says what the sources say and nothing it must not:
 6. every bibliography entry is printed;
 7. leaks, by class, in the PDF's text and in its raw bytes: an absolute host path, an
    email address, a credential (the classes in ``icoop.redact``), the name of a private
-   repository this checkout belongs to (read from its ``.docxology/manifest.toml``; a
-   public copy has none, and may name itself), and, when ``ICOOP_STUDY_RUN`` names the
+   repository this checkout belongs to (read from its ``.docxology/manifest.toml``; the
+   public archive may name itself), and, when ``ICOOP_STUDY_RUN`` names the
    run directory, any sentence of a model's answer (the report quotes no model output).
 
 Needs poppler's ``pdfinfo``, ``pdftotext`` and ``pdfimages`` on PATH. Exit codes: 0 the
@@ -30,6 +30,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tomllib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -69,17 +70,33 @@ def cover_image() -> str | None:
 
 
 def private_names(root: Path = ROOT) -> list[str]:
-    """The private repository's owner/name and name, from its sidecar manifest, never typed here.
-    The sidecar belongs to the private checkout only, so a public copy guards no name."""
-    manifest = root / ".docxology" / "manifest.toml"
-    if not manifest.is_file():
+    """Guard private names, allowing the archive's own minimal public metadata."""
+    directory = root / ".docxology"
+    if directory.is_symlink():
+        raise SystemExit("cannot check linked repository metadata")
+    if not directory.exists():
         return []
-    text = manifest.read_text(encoding="utf-8")
-    field = lambda key: re.search(rf'^{key}\s*=\s*"([^"]+)"', text, re.M)  # noqa: E731
-    owner, name = field("owner"), field("repo_name")
-    if not (owner and name):
-        raise SystemExit(f"{manifest} names no owner and repo_name")
-    return [f"{owner.group(1)}/{name.group(1)}", name.group(1)]
+    manifest = directory / "manifest.toml"
+    if manifest.is_symlink() or not manifest.is_file():
+        raise SystemExit("expected a repository manifest")
+    fields = tomllib.loads(manifest.read_text(encoding="utf-8"))
+    owner, name = fields.get("owner"), fields.get("repo_name")
+    if isinstance(owner, str) and owner.strip() and isinstance(name, str) and name.strip():
+        return [f"{owner}/{name}", name]
+
+    # A blank owner alone must never disable private-name checks.
+    public = {
+        "schema_version": 1, "repo_id": "inference-coop-study", "repo_name": "inference-coop-study",
+        "owner": "", "orcid": "", "tags": [], "license_note": "",
+    }
+    lock = directory / ".sidecar-lock.toml"
+    if (fields == public and type(fields["schema_version"]) is int
+            and set(directory.iterdir()) == {manifest, lock} and not lock.is_symlink() and lock.is_file()):
+        policy = tomllib.loads(lock.read_text(encoding="utf-8"))
+        if policy == {"schema_version": 2, "mode": "plain", "recipients": [],
+                      "sealed_files": {}, "recipient_meta": {}} and type(policy["schema_version"]) is int:
+            return []
+    raise SystemExit("unrecognized public metadata or missing private owner and repository name")
 
 
 def answer_sentences(run_dir: Path) -> set[str]:
@@ -94,7 +111,7 @@ def answer_sentences(run_dir: Path) -> set[str]:
     return out
 
 
-def leaks(text: str, raw: str) -> list[str]:
+def leaks(text: str, raw: str, *, root: Path = ROOT) -> list[str]:
     found = []
     for where, body in (("text", text), ("bytes", raw)):
         for m in HOST_PATH.finditer(body):
@@ -104,7 +121,7 @@ def leaks(text: str, raw: str) -> list[str]:
                 found.append(f"a credential ({name}) in the PDF {where}")
     for m in EMAIL.finditer(text):
         found.append(f"an email address in the PDF text: {m.group(0)}")
-    for name in private_names():
+    for name in private_names(root):
         for where, body in (("text", text), ("bytes", raw)):
             if name in body:
                 found.append(f"the repository's name {name!r} in the PDF {where}; the repository is private")

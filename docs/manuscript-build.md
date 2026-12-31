@@ -21,6 +21,10 @@ python3 scripts/report/build.py --template-root "$template"
 
 The build checks sources, generates eight body plots and the cover, hydrates tokens, synchronizes the [resolved mirror](guides/manuscript-rendering.md) with relative figure links, registers figures with alt text, and invokes the Template PDF stage. It copies the rendered PDF to the tracked [archive filename](../output/pdf/inference-coop-study.pdf), checks the result, and writes the [stamp](../output/pdf/inference-coop-study.json) after the checks pass. Figure and hydration output under `output/` is generated. The public archive can verify its public render inputs and run the included output checks. Checking against private answer sentences requires the original receipts.
 
+## Repository names in the PDF
+
+The [render check](../scripts/report/check_render.py) checks private repository names in extracted text and raw PDF bytes. A copy without a Sidecar has no repository name to guard. The public archive can name itself when its [manifest](../.docxology/manifest.toml) identifies only this archive and its [plain lock](../.docxology/.sidecar-lock.toml) is empty. An incomplete Sidecar or an unknown repository with a blank owner stops the check. Host paths, credentials, email addresses and model quotations retain their own checks.
+
 ## Template output validation
 
 The archive build runs its report-specific PDF checks. Keep Template `6f10881c` for the archive rebuild. Its separate Stage 04 scanner reads the Unicode minus sign in score differences as punctuation and rejects those signed values. The command below reproduces that failure after the pinned build. For signed validation and supplemental reading copies, first follow the [newer Template procedure](#supplemental-pdf-and-html-copies) below, then return here. Retain every sign in the manuscript and ledger.
