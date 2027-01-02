@@ -22,6 +22,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import math
 import statistics
 import sys
 from pathlib import Path
@@ -31,13 +32,11 @@ from typing import Any, Iterable
 def _float(value: Any) -> float | None:
     if value is None or isinstance(value, bool):
         return None
-    if isinstance(value, (int, float)):
-        return float(value)
     try:
-        text = str(value).strip()
-        return float(text) if text else None
-    except ValueError:
+        number = float(value) if isinstance(value, (int, float)) else float(str(value).strip())
+    except (ValueError, OverflowError):
         return None
+    return number if math.isfinite(number) else None
 
 
 def _int(value: Any) -> int | None:
@@ -556,10 +555,10 @@ def main(argv: list[str] | None = None) -> int:
         if args.endpoints:
             catalog = EndpointCatalog.from_payload(json.loads(Path(args.endpoints).read_text(encoding="utf-8")))
         summary = analyze_calls(records, catalog)
+        text = json.dumps(summary, indent=2, sort_keys=True, allow_nan=False) + "\n"
     except (OSError, ValueError, TypeError) as error:
         print(f"icoop attribution: {error}", file=sys.stderr)
         return 2
-    text = json.dumps(summary, indent=2, sort_keys=True) + "\n"
     if args.out:
         Path(args.out).write_text(text, encoding="utf-8")
     else:

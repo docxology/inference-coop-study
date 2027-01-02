@@ -465,6 +465,43 @@ class TestCli(unittest.TestCase):
                 self.assertEqual(attribution.main(["--calls", str(calls)]), 0)
             self.assertEqual(json.loads(stream.getvalue())["calls"], 5)
 
+    def test_cli_treats_nonfinite_costs_as_unknown(self) -> None:
+        def reject_constant(token: str) -> None:
+            self.fail(f"non-JSON number in report: {token}")
+
+        with tempfile.TemporaryDirectory() as tmp:
+            calls = Path(tmp) / "calls.json"
+            records = [{"provider_name": "ProviderA", "total_cost": "0.25"}]
+            records.extend(
+                {"provider_name": "ProviderB", "total_cost": value}
+                for value in ("NaN", "Infinity", "-Infinity", "1e309")
+            )
+            calls.write_text(json.dumps(records), encoding="utf-8")
+            stream = io.StringIO()
+            with contextlib.redirect_stdout(stream):
+                self.assertEqual(attribution.main(["--calls", str(calls)]), 0)
+            result = json.loads(stream.getvalue(), parse_constant=reject_constant)
+            by_provider = {row["provider_name"]: row for row in result["providers"]}
+            self.assertEqual(by_provider["ProviderA"]["cost_usd"], 0.25)
+            self.assertEqual(by_provider["ProviderA"]["cost_known_calls"], 1)
+            self.assertEqual(by_provider["ProviderA"]["cost_share"], 1.0)
+            self.assertEqual(by_provider["ProviderB"]["calls"], 4)
+            self.assertEqual(by_provider["ProviderB"]["cost_known_calls"], 0)
+
+    def test_cli_rejects_a_nonfinite_aggregate(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            calls = Path(tmp) / "calls.json"
+            output = Path(tmp) / "summary.json"
+            calls.write_text(json.dumps([
+                {"provider_name": "ProviderA", "total_cost": 1e308},
+                {"provider_name": "ProviderA", "total_cost": 1e308},
+            ]), encoding="utf-8")
+            err = io.StringIO()
+            with contextlib.redirect_stderr(err):
+                self.assertEqual(attribution.main(["--calls", str(calls), "--out", str(output)]), 2)
+            self.assertIn("icoop attribution:", err.getvalue())
+            self.assertFalse(output.exists())
+
     def test_cli_reports_missing_file(self) -> None:
         stream = io.StringIO()
         with contextlib.redirect_stderr(stream):
