@@ -489,18 +489,19 @@ class TestCli(unittest.TestCase):
             self.assertEqual(by_provider["ProviderB"]["cost_known_calls"], 0)
 
     def test_cli_rejects_a_nonfinite_aggregate(self) -> None:
-        with tempfile.TemporaryDirectory() as tmp:
-            calls = Path(tmp) / "calls.json"
-            output = Path(tmp) / "summary.json"
-            calls.write_text(json.dumps([
-                {"provider_name": "ProviderA", "total_cost": 1e308},
-                {"provider_name": "ProviderA", "total_cost": 1e308},
-            ]), encoding="utf-8")
-            err = io.StringIO()
-            with contextlib.redirect_stderr(err):
-                self.assertEqual(attribution.main(["--calls", str(calls), "--out", str(output)]), 2)
-            self.assertIn("icoop attribution:", err.getvalue())
-            self.assertFalse(output.exists())
+        for second_provider in ("ProviderA", "ProviderB"):
+            with self.subTest(second_provider=second_provider), tempfile.TemporaryDirectory() as tmp:
+                calls = Path(tmp) / "calls.json"
+                output = Path(tmp) / "summary.json"
+                calls.write_text(json.dumps([
+                    {"provider_name": "ProviderA", "total_cost": 1e308},
+                    {"provider_name": second_provider, "total_cost": 1e308},
+                ]), encoding="utf-8")
+                err = io.StringIO()
+                with contextlib.redirect_stderr(err):
+                    self.assertEqual(attribution.main(["--calls", str(calls), "--out", str(output)]), 2)
+                self.assertIn("total provider cost is not finite", err.getvalue())
+                self.assertFalse(output.exists())
 
     def test_cli_reports_missing_file(self) -> None:
         stream = io.StringIO()

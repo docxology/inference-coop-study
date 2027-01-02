@@ -482,6 +482,8 @@ def analyze_calls(records: Iterable[dict[str, Any]], catalog: EndpointCatalog | 
     total_calls = len(calls)
     total_attributed = len(attributed)
     total_cost = sum(entry["cost_usd"] for entry in providers.values())
+    if not math.isfinite(total_cost):
+        raise ValueError("total provider cost is not finite")
     provider_rows = []
     for entry in sorted(providers.values(), key=lambda item: (-item["calls"], item["provider_name"].casefold())):
         ratios = entry.pop("ratios")
